@@ -1,25 +1,32 @@
+"use client";
+
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { LeakCard } from "../../../components/app/cards";
-import { formatMoney, leaks } from "../../../data/app-data";
+import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
+import { formatMoney } from "../../../lib/expense-analytics";
+import { useExpenses } from "../../../store/expenses-store";
 
 export default function LeaksPage() {
-  const totalSaving = leaks.reduce((sum, leak) => sum + leak.saving, 0);
+  const { ready, expenses, detectedLeaks } = useExpenses();
+  const totalSaving = detectedLeaks.reduce((sum, leak) => sum + leak.saving, 0);
+  const totalLeaks = detectedLeaks.reduce((sum, leak) => sum + leak.amount, 0);
+  if (!ready) return <ExpenseLoadingState />;
+
   return (
     <div className="leaks-page app-page">
       <section className="leaks-hero">
         <div className="leaks-hero-icon"><Sparkles /></div>
-        <div><span>Найдено 5 утечек</span><h2>Можно сохранять ещё <em>{formatMoney(totalSaving)}</em> в месяц</h2><p>MoneyLeak проанализировал ваши повторяющиеся траты и нашёл места, где можно сэкономить без жёстких ограничений.</p></div>
-        <div className="leak-score"><strong>74</strong><span>из 100</span><small>Контроль расходов</small></div>
+        <div><span>{detectedLeaks.length ? `Найдено утечек: ${detectedLeaks.length}` : "Анализ завершён"}</span><h2>{detectedLeaks.length ? <>Можно сохранять ещё <em>{formatMoney(totalSaving)}</em> в месяц</> : <>Явных утечек <em>не найдено</em></>}</h2><p>{detectedLeaks.length ? "MoneyLeak нашёл категории, где можно сэкономить без жёстких ограничений." : "В этом месяце явных утечек не найдено. Продолжайте следить за расходами."}</p></div>
+        <div className="leak-score"><strong>{detectedLeaks.length ? Math.max(35, 90 - detectedLeaks.length * 9) : 96}</strong><span>из 100</span><small>Контроль расходов</small></div>
       </section>
 
-      <div className="leaks-summary-row"><article><span>Всего на утечки</span><strong>44 090 ₽</strong></article><article><span>Потенциал экономии</span><strong>{formatMoney(totalSaving)}</strong></article><article><span>За год</span><strong>{formatMoney(totalSaving * 12)}</strong></article></div>
+      {!expenses.length && <section className="app-panel"><EmptyExpensesState compact /></section>}
 
-      <section className="leaks-list">
-        <div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>
-        <div className="leak-cards-grid">{leaks.map((leak, index) => <LeakCard key={leak.title} leak={leak} featured={index === 0} />)}</div>
-      </section>
+      <div className="leaks-summary-row"><article><span>Всего на утечки</span><strong>{formatMoney(totalLeaks)}</strong></article><article><span>Потенциал экономии</span><strong>{formatMoney(totalSaving)}</strong></article><article><span>За год</span><strong>{formatMoney(totalSaving * 12)}</strong></article></div>
 
-      <section className="privacy-note"><ShieldCheck /><div><strong>Только анализ мок-данных</strong><p>MoneyLeak пока не подключён к банку и не хранит реальные финансовые данные.</p></div></section>
+      <section className="leaks-list"><div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>{detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>В этом месяце явных утечек не найдено</h3><p>Продолжайте следить за расходами. MoneyLeak сообщит, если какая-то категория выйдет за комфортный уровень.</p></div>}</section>
+
+      <section className="privacy-note"><ShieldCheck /><div><strong>Данные остаются на устройстве</strong><p>Расходы хранятся только в localStorage этого браузера и не отправляются на сервер.</p></div></section>
     </div>
   );
 }

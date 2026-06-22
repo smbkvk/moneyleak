@@ -1,22 +1,41 @@
-import { ArrowRight, Lightbulb, Play, TrendingUp } from "lucide-react";
-import type { Challenge, Expense, Goal, Leak } from "../../data/app-data";
-import { formatMoney } from "../../data/app-data";
+import {
+  ArrowRight, BookOpen, Car, Coffee, Gamepad2, GraduationCap, Lightbulb, Package,
+  Pizza, Play, ReceiptText, ShoppingBag, Trash2, TrendingUp,
+} from "lucide-react";
+import type { Challenge, Goal } from "../../data/app-data";
+import { formatMoney } from "../../lib/expense-analytics";
+import { categoryMeta, formatExpenseDate } from "../../lib/expense-analytics";
+import type { DetectedLeak, Expense, ExpenseCategory } from "../../types/expense";
+
+const categoryIcons: Record<ExpenseCategory, typeof Coffee> = {
+  "Еда": ShoppingBag,
+  "Доставка": Pizza,
+  "Такси": Car,
+  "Кофе": Coffee,
+  "Маркетплейсы": Package,
+  "Подписки": ReceiptText,
+  "Развлечения": Gamepad2,
+  "Учёба": GraduationCap,
+  "Другое": BookOpen,
+};
 
 export function StatCard({ label, value, detail, tone = "default" }: { label: string; value: string; detail: string; tone?: "default" | "lime" | "cyan" | "violet" }) {
   return <article className={`app-stat-card ${tone}`}><span>{label}</span><strong>{value}</strong><small><TrendingUp />{detail}</small></article>;
 }
 
-export function ExpenseCard({ expense }: { expense: Expense }) {
-  const Icon = expense.icon;
-  return <article className="app-expense-card"><span className={`app-icon ${expense.tone}`}><Icon /></span><div><strong>{expense.title}</strong><small>{expense.category} · {expense.date}, {expense.time}</small></div><b>−{formatMoney(expense.amount)}</b></article>;
+export function ExpenseCard({ expense, onDelete }: { expense: Expense; onDelete?: (id: string) => void }) {
+  const Icon = categoryIcons[expense.category];
+  const title = expense.description || expense.category;
+  return <article className="app-expense-card"><span className={`app-icon ${categoryMeta[expense.category].tone}`}><Icon /></span><div><strong>{title}</strong><small>{expense.category} · {formatExpenseDate(expense.date)}</small></div><b>−{formatMoney(expense.amount)}</b>{onDelete && <button className="delete-expense" onClick={() => onDelete(expense.id)} aria-label={`Удалить расход «${title}»`}><Trash2 /></button>}</article>;
 }
 
-export function LeakCard({ leak, featured = false }: { leak: Leak; featured?: boolean }) {
-  const Icon = leak.icon;
+export function LeakCard({ leak, featured = false }: { leak: DetectedLeak; featured?: boolean }) {
+  const Icon = categoryIcons[leak.category];
+  const tone = categoryMeta[leak.category].tone;
   return <article className={`app-leak-card ${featured ? "featured" : ""}`}>
-    <div className="leak-card-head"><span className={`app-icon ${leak.tone}`}><Icon /></span><div><small>Утечка · {leak.severity}</small><h3>{leak.title}</h3></div><strong>{formatMoney(leak.amount)}<small>/мес</small></strong></div>
+    <div className="leak-card-head"><span className={`app-icon ${tone}`}><Icon /></span><div><small>Утечка · {leak.severity}</small><h3>{leak.category}</h3></div><strong>{formatMoney(leak.amount)}<small>/мес</small></strong></div>
     <p>{leak.reason}</p>
-    <div className="saving-potential"><span>Можно сохранить</span><strong>+{formatMoney(leak.saving)}</strong></div>
+    <div className="saving-potential"><span>Можно сохранить 30%</span><strong>+{formatMoney(leak.saving)}</strong></div>
     <div className="recommendation"><Lightbulb /><p>{leak.recommendation}</p></div>
   </article>;
 }

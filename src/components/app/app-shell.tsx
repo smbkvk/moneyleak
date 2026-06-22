@@ -2,9 +2,12 @@
 
 import { CalendarDays, Plus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { categories } from "../../data/app-data";
+import { FormEvent, useEffect, useState } from "react";
+import { expenseCategories, type ExpenseCategory } from "../../types/expense";
+import { useExpenses } from "../../store/expenses-store";
 import { BottomNav, Sidebar } from "./app-navigation";
+
+export const OPEN_EXPENSE_MODAL_EVENT = "moneyleak:open-expense-modal";
 
 const titles: Record<string, { title: string; eyebrow: string }> = {
   "/dashboard": { title: "Главная", eyebrow: "Ваш финансовый обзор" },
@@ -15,17 +18,55 @@ const titles: Record<string, { title: string; eyebrow: string }> = {
   "/challenges": { title: "Челленджи", eyebrow: "Маленькие шаги к большим целям" },
 };
 
+function todayInputValue() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const page = titles[pathname] ?? titles["/dashboard"];
+  const { addExpense, ready } = useExpenses();
   const [modalOpen, setModalOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState<ExpenseCategory>("Доставка");
+  const [description, setDescription] = useState("");
+  const [date, setDate] = useState(todayInputValue);
+  const [errors, setErrors] = useState<{ amount?: string; category?: string; date?: string }>({});
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const openModal = () => setModalOpen(true);
+    window.addEventListener(OPEN_EXPENSE_MODAL_EVENT, openModal);
+    return () => window.removeEventListener(OPEN_EXPENSE_MODAL_EVENT, openModal);
+  }, []);
+
+  function closeModal() {
+    setModalOpen(false);
+    setErrors({});
+  }
 
   function submitExpense(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaved(true);
-    window.setTimeout(() => { setModalOpen(false); setSaved(false); }, 900);
+    const parsedAmount = Number(amount.replace(",", "."));
+    const nextErrors: typeof errors = {};
+    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) nextErrors.amount = "Введите сумму больше 0";
+    if (!category) nextErrors.category = "Выберите категорию";
+    if (!date) nextErrors.date = "Укажите дату";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    addExpense({ amount: parsedAmount, category, description: description.trim(), date });
+    setAmount("");
+    setDescription("");
+    setCategory("Доставка");
+    setDate(todayInputValue());
+    setModalOpen(false);
+    setToast("Расход добавлен");
+    window.setTimeout(() => setToast(""), 2400);
   }
+
+  const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(new Date());
 
   return (
     <div className="app-experience">
@@ -33,26 +74,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-stage">
         <header className="app-topbar">
           <div><span>{page.eyebrow}</span><h1>{page.title}</h1></div>
-          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />Июнь 2026</button><button className="avatar-button" aria-label="Профиль пользователя">АК</button></div>
+          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button><button className="avatar-button" aria-label="Профиль пользователя">АК</button></div>
         </header>
         <div className="app-content">{children}</div>
       </div>
-      <button className="quick-add" onClick={() => setModalOpen(true)} aria-label="Добавить расход"><Plus /><span>Добавить расход</span></button>
+      <button className="quick-add" disabled={!ready} onClick={() => setModalOpen(true)} aria-label="Добавить расход"><Plus /><span>Добавить расход</span></button>
       <BottomNav />
+      {toast && <div className="app-toast" role="status">✓ {toast}</div>}
 
       {modalOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
           <section className="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
-            <div className="modal-head"><div><span>Новая операция</span><h2 id="expense-modal-title">Добавить расход</h2></div><button onClick={() => setModalOpen(false)} aria-label="Закрыть"><X /></button></div>
-            <form onSubmit={submitExpense}>
-              <label className="amount-field"><span>Сумма</span><div><input required inputMode="decimal" placeholder="0" aria-label="Сумма расхода" /><b>₽</b></div></label>
+            <div className="modal-head"><div><span>Новая операция</span><h2 id="expense-modal-title">Добавить расход</h2></div><button onClick={closeModal} aria-label="Закрыть"><X /></button></div>
+            <form onSubmit={submitExpense} noValidate>
+              <label className="amount-field"><span>Сумма *</span><div className={errors.amount ? "field-error" : ""}><input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="0" aria-label="Сумма расхода" autoFocus /><b>₽</b></div>{errors.amount && <small className="validation-error">{errors.amount}</small>}</label>
               <div className="form-grid">
-                <label><span>Категория</span><select defaultValue="Доставка">{categories.slice(1).map((category) => <option key={category}>{category}</option>)}</select></label>
-                <label><span>Дата</span><input required type="date" defaultValue="2026-06-21" /></label>
+                <label><span>Категория *</span><select value={category} onChange={(event) => setCategory(event.target.value as ExpenseCategory)}>{expenseCategories.map((item) => <option key={item}>{item}</option>)}</select>{errors.category && <small className="validation-error">{errors.category}</small>}</label>
+                <label><span>Дата *</span><input value={date} onChange={(event) => setDate(event.target.value)} type="date" />{errors.date && <small className="validation-error">{errors.date}</small>}</label>
               </div>
-              <label><span>Описание</span><input required placeholder="Например, ужин с друзьями" /></label>
-              <button className={`save-expense ${saved ? "saved" : ""}`} type="submit">{saved ? "Расход добавлен ✓" : "Добавить расход"}</button>
-              <p>Это демо: данные не сохраняются и никуда не отправляются.</p>
+              <label><span>Описание</span><input value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Например, ужин с друзьями" /></label>
+              <button className="save-expense" type="submit">Добавить расход</button>
+              <p>Данные сохранятся только в этом браузере.</p>
             </form>
           </section>
         </div>

@@ -1,33 +1,50 @@
 "use client";
 
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ExpenseCard } from "../../../components/app/cards";
-import { categories, expenses, formatMoney } from "../../../data/app-data";
+import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
+import { formatMoney, MONTHLY_BUDGET } from "../../../lib/expense-analytics";
+import { useExpenses } from "../../../store/expenses-store";
+import { expenseCategories, type ExpenseCategory } from "../../../types/expense";
+
+type FilterCategory = "Все" | ExpenseCategory;
 
 export default function ExpensesPage() {
-  const [category, setCategory] = useState<(typeof categories)[number]>("Все");
-  const filtered = useMemo(() => category === "Все" ? expenses : expenses.filter((expense) => expense.category === category), [category]);
+  const { expenses, ready, totalSpentThisMonth, deleteExpense, clearExpenses } = useExpenses();
+  const [category, setCategory] = useState<FilterCategory>("Все");
+  const [search, setSearch] = useState("");
+  const filters: FilterCategory[] = ["Все", ...expenseCategories];
+  const filtered = useMemo(() => expenses.filter((expense) => {
+    const categoryMatches = category === "Все" || expense.category === category;
+    const searchMatches = !search.trim() || expense.description.toLocaleLowerCase("ru-RU").includes(search.toLocaleLowerCase("ru-RU")) || expense.category.toLocaleLowerCase("ru-RU").includes(search.toLocaleLowerCase("ru-RU"));
+    return categoryMatches && searchMatches;
+  }), [expenses, category, search]);
+  const remaining = Math.max(0, MONTHLY_BUDGET - totalSpentThisMonth);
+  const budgetPercent = Math.min(100, Math.round((totalSpentThisMonth / MONTHLY_BUDGET) * 100));
+
+  if (!ready) return <ExpenseLoadingState />;
+
   return (
     <div className="expenses-page app-page">
       <section className="expense-summary">
-        <div><span>Потрачено в июне</span><strong>57 680 ₽</strong><small>На 7 820 ₽ меньше, чем в мае</small></div>
-        <div className="expense-summary-bar"><span style={{ width: "64%" }} /></div>
-        <div className="expense-summary-bottom"><span>Лимит: 90 000 ₽</span><span>Осталось: 32 320 ₽</span></div>
+        <div><span>Потрачено в этом месяце</span><strong>{formatMoney(totalSpentThisMonth)}</strong><small>{totalSpentThisMonth ? `${budgetPercent}% месячного бюджета` : "Бюджет пока не затронут"}</small></div>
+        <div className="expense-summary-bar"><span style={{ width: `${budgetPercent}%` }} /></div>
+        <div className="expense-summary-bottom"><span>Бюджет: {formatMoney(MONTHLY_BUDGET)}</span><span>Осталось: {formatMoney(remaining)}</span></div>
       </section>
 
       <section className="expense-tools">
-        <label className="expense-search"><Search /><input aria-label="Поиск расходов" placeholder="Поиск по расходам" /></label>
+        <label className="expense-search"><Search /><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Поиск расходов" placeholder="Поиск по расходам" /></label>
         <button aria-label="Дополнительные фильтры"><SlidersHorizontal /></button>
       </section>
 
       <div className="category-filters" aria-label="Фильтр по категориям">
-        {categories.map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+        {filters.map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
       </div>
 
       <section className="app-panel expenses-list-panel">
-        <div className="app-section-head"><div><span>{filtered.length} операций</span><h2>{category === "Все" ? "Все расходы" : category}</h2></div><strong>−{formatMoney(filtered.reduce((sum, expense) => sum + expense.amount, 0))}</strong></div>
-        {filtered.length ? <div>{filtered.map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</div> : <div className="empty-state"><span>0 ₽</span><h3>Здесь пока нет расходов</h3><p>Попробуйте выбрать другую категорию или добавьте новую операцию.</p></div>}
+        <div className="app-section-head expenses-heading"><div><span>{filtered.length} операций</span><h2>{category === "Все" ? "Все расходы" : category}</h2></div>{expenses.length > 0 && <div className="expense-list-actions"><button className="danger" onClick={() => { if (window.confirm("Удалить все локальные расходы?")) clearExpenses(); }}><Trash2 />Очистить</button></div>}</div>
+        {!expenses.length ? <EmptyExpensesState /> : filtered.length ? <div>{filtered.map((expense) => <ExpenseCard key={expense.id} expense={expense} onDelete={deleteExpense} />)}</div> : <div className="empty-state compact"><span>0 ₽</span><h3>Ничего не найдено</h3><p>Измените категорию или поисковый запрос.</p></div>}
       </section>
     </div>
   );
