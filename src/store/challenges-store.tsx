@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { readStorageItem, removeStorageItem, writeStorageItem } from "../lib/local-storage";
 import { STORAGE_KEYS } from "../lib/storage-keys";
 import type { MoneyChallenge } from "../types/user-data";
 
@@ -31,17 +32,21 @@ function isChallenge(value: unknown): value is MoneyChallenge {
 
 export function ChallengesProvider({ children }: { children: React.ReactNode }) {
   const [challenges, setChallenges] = useState<MoneyChallenge[]>(defaultChallenges);
-  const [ready, setReady] = useState(false);
+  const [ready] = useState(true);
+  const [canPersist, setCanPersist] = useState(false);
   useEffect(() => {
     let loaded = defaultChallenges;
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEYS.challenges);
+      const saved = readStorageItem(STORAGE_KEYS.challenges);
       if (saved) { const parsed: unknown = JSON.parse(saved); if (Array.isArray(parsed) && parsed.every(isChallenge)) loaded = parsed; }
-    } catch { window.localStorage.removeItem(STORAGE_KEYS.challenges); }
-    const timer = window.setTimeout(() => { setChallenges(loaded); setReady(true); }, 0);
+    } catch { removeStorageItem(STORAGE_KEYS.challenges); }
+    const timer = window.setTimeout(() => {
+      setChallenges(loaded);
+      setCanPersist(true);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
-  useEffect(() => { if (ready) window.localStorage.setItem(STORAGE_KEYS.challenges, JSON.stringify(challenges)); }, [challenges, ready]);
+  useEffect(() => { if (canPersist) writeStorageItem(STORAGE_KEYS.challenges, JSON.stringify(challenges)); }, [challenges, canPersist]);
   const startChallenge = useCallback((id: string) => setChallenges((current) => current.map((challenge) => challenge.id === id ? { ...challenge, status: "active", startDate: new Date().toISOString() } : challenge)), []);
   const completeChallenge = useCallback((id: string) => setChallenges((current) => current.map((challenge) => challenge.id === id ? { ...challenge, status: "completed" } : challenge)), []);
   const value = useMemo(() => ({ challenges, ready, startChallenge, completeChallenge }), [challenges, ready, startChallenge, completeChallenge]);

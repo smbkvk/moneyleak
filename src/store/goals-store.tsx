@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { readStorageItem, removeStorageItem, writeStorageItem } from "../lib/local-storage";
 import { STORAGE_KEYS } from "../lib/storage-keys";
 import type { NewSavingGoal, SavingGoal } from "../types/user-data";
 
@@ -23,17 +24,21 @@ function isGoal(value: unknown): value is SavingGoal {
 
 export function GoalsProvider({ children }: { children: React.ReactNode }) {
   const [goals, setGoals] = useState<SavingGoal[]>([]);
-  const [ready, setReady] = useState(false);
+  const [ready] = useState(true);
+  const [canPersist, setCanPersist] = useState(false);
   useEffect(() => {
     let loaded: SavingGoal[] = [];
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEYS.goals);
+      const saved = readStorageItem(STORAGE_KEYS.goals);
       if (saved) { const parsed: unknown = JSON.parse(saved); if (Array.isArray(parsed)) loaded = parsed.filter(isGoal); }
-    } catch { window.localStorage.removeItem(STORAGE_KEYS.goals); }
-    const timer = window.setTimeout(() => { setGoals(loaded); setReady(true); }, 0);
+    } catch { removeStorageItem(STORAGE_KEYS.goals); }
+    const timer = window.setTimeout(() => {
+      setGoals(loaded);
+      setCanPersist(true);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
-  useEffect(() => { if (ready) window.localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals)); }, [goals, ready]);
+  useEffect(() => { if (canPersist) writeStorageItem(STORAGE_KEYS.goals, JSON.stringify(goals)); }, [goals, canPersist]);
   const addGoal = useCallback((goal: NewSavingGoal) => setGoals((current) => [...current, { ...goal, id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `goal-${Date.now()}-${Math.random()}`, createdAt: new Date().toISOString() }]), []);
   const deleteGoal = useCallback((id: string) => setGoals((current) => current.filter((goal) => goal.id !== id)), []);
   const updateGoalAmount = useCallback((id: string, amount: number) => setGoals((current) => current.map((goal) => goal.id === id ? { ...goal, currentAmount: Math.max(0, Math.min(amount, goal.targetAmount)) } : goal)), []);

@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutDashboard,
   ReceiptText,
+  Sparkles,
   Settings,
   Trophy,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export function Sidebar() {
           const Icon = item.icon;
           return <Link key={item.href} href={item.href} className={pathname === item.href ? "active" : ""}><Icon /><span>{item.label}</span></Link>;
         })}
+        <Link href="/review" className={pathname === "/review" ? "active" : ""}><Sparkles /><span>Финразбор</span></Link>
         <Link href="/challenges" className={pathname === "/challenges" ? "active" : ""}><Trophy /><span>Челленджи</span><i>5</i></Link>
         <Link href="/settings" className={pathname === "/settings" ? "active" : ""}><Settings /><span>Настройки</span></Link>
       </nav>

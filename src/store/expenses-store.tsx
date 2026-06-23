@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { calculateExpenseAnalytics, monthKey } from "../lib/expense-analytics";
+import { readStorageItem, removeStorageItem, writeStorageItem } from "../lib/local-storage";
 import { STORAGE_KEYS } from "../lib/storage-keys";
 import type { Expense, ExpenseAnalytics, NewExpense } from "../types/expense";
 import { expenseCategories } from "../types/expense";
@@ -52,30 +53,31 @@ function createDemoExpenses(): Expense[] {
 
 export function ExpensesProvider({ children }: { children: React.ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [ready, setReady] = useState(false);
+  const [ready] = useState(true);
+  const [canPersist, setCanPersist] = useState(false);
 
   useEffect(() => {
     let loadedExpenses: Expense[] = [];
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEYS.expenses);
+      const saved = readStorageItem(STORAGE_KEYS.expenses);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) loadedExpenses = parsed.filter(isExpense);
       }
     } catch {
-      window.localStorage.removeItem(STORAGE_KEYS.expenses);
+      removeStorageItem(STORAGE_KEYS.expenses);
     }
     const hydrationTimer = window.setTimeout(() => {
       setExpenses(loadedExpenses);
-      setReady(true);
+      setCanPersist(true);
     }, 0);
     return () => window.clearTimeout(hydrationTimer);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    window.localStorage.setItem(STORAGE_KEYS.expenses, JSON.stringify(expenses));
-  }, [expenses, ready]);
+    if (!canPersist) return;
+    writeStorageItem(STORAGE_KEYS.expenses, JSON.stringify(expenses));
+  }, [expenses, canPersist]);
 
   const addExpense = useCallback((expense: NewExpense) => {
     const created: Expense = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { readStorageItem, removeStorageItem, writeStorageItem } from "../lib/local-storage";
 import { STORAGE_KEYS } from "../lib/storage-keys";
 import { financialGoalOptions, type ProfileInput, type UserProfile } from "../types/user-data";
 
@@ -24,28 +25,32 @@ function isProfile(value: unknown): value is UserProfile {
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [ready, setReady] = useState(false);
+  const [ready] = useState(true);
+  const [canPersist, setCanPersist] = useState(false);
 
   useEffect(() => {
     let loaded: UserProfile | null = null;
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEYS.profile);
+      const saved = readStorageItem(STORAGE_KEYS.profile);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (isProfile(parsed)) loaded = parsed;
       }
     } catch {
-      window.localStorage.removeItem(STORAGE_KEYS.profile);
+      removeStorageItem(STORAGE_KEYS.profile);
     }
-    const timer = window.setTimeout(() => { setProfile(loaded); setReady(true); }, 0);
+    const timer = window.setTimeout(() => {
+      setProfile(loaded);
+      setCanPersist(true);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    if (profile) window.localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(profile));
-    else window.localStorage.removeItem(STORAGE_KEYS.profile);
-  }, [profile, ready]);
+    if (!canPersist) return;
+    if (profile) writeStorageItem(STORAGE_KEYS.profile, JSON.stringify(profile));
+    else removeStorageItem(STORAGE_KEYS.profile);
+  }, [profile, canPersist]);
 
   const saveProfile = useCallback((input: ProfileInput) => setProfile((current) => ({ ...input, createdAt: current?.createdAt ?? new Date().toISOString() })), []);
   const clearProfile = useCallback(() => setProfile(null), []);

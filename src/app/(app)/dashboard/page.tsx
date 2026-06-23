@@ -7,6 +7,7 @@ import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app
 import { challengeProgress } from "../../../lib/challenge-utils";
 import { buildCategoryGradient, formatMoney, MONTHLY_BUDGET } from "../../../lib/expense-analytics";
 import { goalProgress, predictGoal } from "../../../lib/goal-utils";
+import { calculateMonthlyReview } from "../../../lib/monthly-review";
 import { useChallenges } from "../../../store/challenges-store";
 import { useExpenses } from "../../../store/expenses-store";
 import { useGoals } from "../../../store/goals-store";
@@ -18,6 +19,8 @@ export default function DashboardPage() {
   if (!expenseData.ready || !profileReady || !goalsReady || !challengesReady) return <ExpenseLoadingState />;
   const budget = profile?.monthlyBudget ?? MONTHLY_BUDGET; const income = profile?.monthlyIncome ?? 0; const remaining = Math.max(0, budget - totalSpentThisMonth); const budgetPercent = budget ? Math.round(totalSpentThisMonth / budget * 100) : 0;
   const mainLeak = detectedLeaks[0] ?? null; const activeGoal = goals.find((goal) => goal.currentAmount < goal.targetAmount) ?? goals[0] ?? null; const activeChallenge = challenges.find((challenge) => challenge.status === "active") ?? null;
+  const monthlyReview = calculateMonthlyReview({ analytics: expenseData, profile, monthlyBudget: budget, goals, challenges });
+  const biggestInsight = monthlyReview.insights[0];
   let recommendation = "Явных утечек нет. Можно сфокусироваться на цели накопления.";
   if (mainLeak?.category === "Доставка") recommendation = "Доставка — главная утечка месяца. Попробуйте челлендж на 7 дней без доставки.";
   if (budgetPercent >= 80) recommendation = "Вы уже близко к месячному лимиту. Новые крупные покупки лучше отложить.";
@@ -32,6 +35,11 @@ export default function DashboardPage() {
       <section className="app-panel dashboard-leak"><div className="app-section-head"><div><span>Главная утечка</span><h2>{mainLeak?.category ?? "Всё спокойно"}</h2></div><span className={`app-icon ${mainLeak ? "orange" : "lime"}`}><Crosshair /></span></div>{mainLeak ? <><strong>{formatMoney(mainLeak.amount)}<small> за месяц</small></strong><p>Потенциал экономии — <b>{formatMoney(mainLeak.saving)}</b>.</p><div className="leak-meter"><span style={{ width: "74%" }} /></div><Link href="/leaks">Все утечки <ArrowRight /></Link></> : <div className="positive-empty"><strong>Явных утечек нет</strong><p>Продолжайте следить за расходами — вы отлично справляетесь.</p></div>}</section>
     </div>
     <section className={`recommendation-card ${budgetPercent >= 80 ? "warning" : ""}`}><span className="app-icon violet"><Sparkles /></span><div><small>Рекомендация</small><strong>{recommendation}</strong></div>{mainLeak?.category === "Доставка" && <Link href="/challenges">Открыть челлендж <ArrowRight /></Link>}</section>
+    <section className="review-preview-card">
+      <span className="app-icon lime"><Sparkles /></span>
+      <div><small>Финансовый разбор месяца</small><strong>{monthlyReview.healthScore.value}/100 · {monthlyReview.healthScore.status}</strong><p>{biggestInsight?.description ?? "Добавьте расходы, чтобы получить первый персональный вывод."}</p></div>
+      <Link href="/review">Открыть разбор <ArrowRight /></Link>
+    </section>
     <div className="dashboard-lower-grid">
       <section className="app-panel recent-expenses"><div className="app-section-head"><div><span>Последние операции</span><h2>Недавние расходы</h2></div><Link href="/expenses">Все расходы <ArrowRight /></Link></div>{recentExpenses.length ? <div>{recentExpenses.slice(0,4).map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</div> : <div className="mini-empty">Здесь появятся последние операции</div>}</section>
       <div className="dashboard-side-stack">

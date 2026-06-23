@@ -18,6 +18,7 @@ const titles: Record<string, { title: string; eyebrow: string }> = {
   "/leaks": { title: "Денежные утечки", eyebrow: "Здесь можно сохранить больше" },
   "/goals": { title: "Цели", eyebrow: "Прогресс, который мотивирует" },
   "/challenges": { title: "Челленджи", eyebrow: "Маленькие шаги к большим целям" },
+  "/review": { title: "Финансовый разбор", eyebrow: "Персональные выводы месяца" },
   "/settings": { title: "Настройки", eyebrow: "Ваш локальный профиль" },
 };
 
