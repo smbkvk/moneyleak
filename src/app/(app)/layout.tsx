@@ -1,7 +1,7 @@
 import { AppShell } from "../../components/app/app-shell";
-import { ExpensesProvider } from "../../store/expenses-store";
+import { AppProviders } from "../../components/app/app-providers";
 import "./app.css";
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
-  return <ExpensesProvider><AppShell>{children}</AppShell></ExpensesProvider>;
+  return <AppProviders><AppShell>{children}</AppShell></AppProviders>;
 }

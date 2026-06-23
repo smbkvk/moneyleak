@@ -2,10 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { calculateExpenseAnalytics, monthKey } from "../lib/expense-analytics";
+import { STORAGE_KEYS } from "../lib/storage-keys";
 import type { Expense, ExpenseAnalytics, NewExpense } from "../types/expense";
 import { expenseCategories } from "../types/expense";
-
-const STORAGE_KEY = "moneyleak:expenses:v1";
 
 type ExpensesContextValue = ExpenseAnalytics & {
   expenses: Expense[];
@@ -58,13 +57,13 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let loadedExpenses: Expense[] = [];
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = window.localStorage.getItem(STORAGE_KEYS.expenses);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) loadedExpenses = parsed.filter(isExpense);
       }
     } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(STORAGE_KEYS.expenses);
     }
     const hydrationTimer = window.setTimeout(() => {
       setExpenses(loadedExpenses);
@@ -75,7 +74,7 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+    window.localStorage.setItem(STORAGE_KEYS.expenses, JSON.stringify(expenses));
   }, [expenses, ready]);
 
   const addExpense = useCallback((expense: NewExpense) => {

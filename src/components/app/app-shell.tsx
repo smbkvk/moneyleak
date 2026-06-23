@@ -1,10 +1,12 @@
 "use client";
 
 import { CalendarDays, Plus, X } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { expenseCategories, type ExpenseCategory } from "../../types/expense";
 import { useExpenses } from "../../store/expenses-store";
+import { useProfile } from "../../store/profile-store";
 import { BottomNav, Sidebar } from "./app-navigation";
 
 export const OPEN_EXPENSE_MODAL_EVENT = "moneyleak:open-expense-modal";
@@ -16,6 +18,7 @@ const titles: Record<string, { title: string; eyebrow: string }> = {
   "/leaks": { title: "Денежные утечки", eyebrow: "Здесь можно сохранить больше" },
   "/goals": { title: "Цели", eyebrow: "Прогресс, который мотивирует" },
   "/challenges": { title: "Челленджи", eyebrow: "Маленькие шаги к большим целям" },
+  "/settings": { title: "Настройки", eyebrow: "Ваш локальный профиль" },
 };
 
 function todayInputValue() {
@@ -27,6 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const page = titles[pathname] ?? titles["/dashboard"];
   const { addExpense, ready } = useExpenses();
+  const { profile } = useProfile();
   const [modalOpen, setModalOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("Доставка");
@@ -74,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-stage">
         <header className="app-topbar">
           <div><span>{page.eyebrow}</span><h1>{page.title}</h1></div>
-          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button><button className="avatar-button" aria-label="Профиль пользователя">АК</button></div>
+          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button><Link href="/settings" className="avatar-button" aria-label="Открыть настройки профиля">{profile?.name ? profile.name.slice(0, 2).toUpperCase() : "АК"}</Link></div>
         </header>
         <div className="app-content">{children}</div>
       </div>

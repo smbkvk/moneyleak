@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutDashboard,
   ReceiptText,
+  Settings,
   Trophy,
 } from "lucide-react";
 import Link from "next/link";
@@ -42,9 +43,10 @@ export function Sidebar() {
           const Icon = item.icon;
           return <Link key={item.href} href={item.href} className={pathname === item.href ? "active" : ""}><Icon /><span>{item.label}</span></Link>;
         })}
-        <Link href="/challenges" className={pathname === "/challenges" ? "active" : ""}><Trophy /><span>Челленджи</span><i>3</i></Link>
+        <Link href="/challenges" className={pathname === "/challenges" ? "active" : ""}><Trophy /><span>Челленджи</span><i>5</i></Link>
+        <Link href="/settings" className={pathname === "/settings" ? "active" : ""}><Settings /><span>Настройки</span></Link>
       </nav>
-      <div className="sidebar-tip"><Crosshair /><div><strong>Потенциал месяца</strong><span>Можно сохранить 12 460 ₽</span></div></div>
+      <div className="sidebar-tip"><Crosshair /><div><strong>Локальный режим</strong><span>Все данные остаются на этом устройстве</span></div></div>
     </aside>
   );
 }
