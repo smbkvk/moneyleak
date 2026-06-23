@@ -10,6 +10,8 @@ import { useAuth } from "./auth-store";
 type ExpensesContextValue = ExpenseAnalytics & {
   expenses: Expense[];
   ready: boolean;
+  syncing: boolean;
+  error: string;
   addExpense: (expense: NewExpense) => Promise<Expense>;
   deleteExpense: (id: string) => void;
   updateExpense: (id: string, expense: Partial<NewExpense>) => void;
@@ -47,6 +49,8 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
   const { user, configured, ready: authReady } = useAuth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [ready] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [error, setError] = useState("");
   const [canPersist, setCanPersist] = useState(false);
   const supabase = getSupabaseClient();
   const repositoryContext = useMemo(() => ({ supabase: configured ? supabase : null, userId: user?.id ?? null }), [configured, supabase, user?.id]);
@@ -58,11 +62,13 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
       expensesRepository.list(repositoryContext).then((loaded) => {
         if (!cancelled) {
           setExpenses(loaded);
+          setError("");
           setCanPersist(true);
         }
       }).catch(() => {
         if (!cancelled) {
           setExpenses(readLocalExpenses());
+          setError(repositoryContext.userId ? "Не удалось загрузить данные из аккаунта. Показан локальный режим." : "");
           setCanPersist(true);
         }
       });
@@ -85,23 +91,30 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     setExpenses((current) => [optimistic, ...current]);
+    setSyncing(true);
+    setError("");
     try {
       const created = await expensesRepository.add(repositoryContext, expense);
       setExpenses((current) => current.map((item) => item.id === optimistic.id ? created : item));
+      setSyncing(false);
       return created;
     } catch {
+      setSyncing(false);
+      setError(repositoryContext.userId ? "Не удалось сохранить расход в аккаунт. Он временно показан локально." : "");
       return optimistic;
     }
   }, [repositoryContext]);
 
   const deleteExpense = useCallback((id: string) => {
     setExpenses((current) => current.filter((expense) => expense.id !== id));
-    void expensesRepository.remove(repositoryContext, id);
+    setSyncing(true);
+    void expensesRepository.remove(repositoryContext, id).catch(() => setError("Не удалось удалить расход. Обновите страницу и попробуйте ещё раз.")).finally(() => setSyncing(false));
   }, [repositoryContext]);
 
   const updateExpense = useCallback((id: string, updates: Partial<NewExpense>) => {
     setExpenses((current) => current.map((expense) => expense.id === id ? { ...expense, ...updates } : expense));
-    void expensesRepository.update(repositoryContext, id, updates);
+    setSyncing(true);
+    void expensesRepository.update(repositoryContext, id, updates).catch(() => setError("Не удалось обновить расход.")).finally(() => setSyncing(false));
   }, [repositoryContext]);
 
   const clearExpenses = useCallback(() => {
@@ -118,8 +131,8 @@ export function ExpensesProvider({ children }: { children: React.ReactNode }) {
   const analytics = useMemo(() => calculateExpenseAnalytics(expenses), [expenses]);
 
   const value = useMemo<ExpensesContextValue>(() => ({
-    expenses, ready, addExpense, deleteExpense, updateExpense, clearExpenses, loadDemoData, ...analytics,
-  }), [expenses, ready, addExpense, deleteExpense, updateExpense, clearExpenses, loadDemoData, analytics]);
+    expenses, ready, syncing, error, addExpense, deleteExpense, updateExpense, clearExpenses, loadDemoData, ...analytics,
+  }), [expenses, ready, syncing, error, addExpense, deleteExpense, updateExpense, clearExpenses, loadDemoData, analytics]);
 
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;
 }

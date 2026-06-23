@@ -31,9 +31,9 @@ function todayInputValue() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const page = titles[pathname] ?? titles["/dashboard"];
-  const { addExpense, ready } = useExpenses();
+  const { addExpense, ready, syncing, error: expenseError } = useExpenses();
   const { profile } = useProfile();
-  const { email, user, signOut } = useAuth();
+  const { email, user, configured, ready: authReady, signOut } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("Доставка");
@@ -75,6 +75,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(new Date());
 
+  if (!authReady) {
+    return <div className="app-experience"><div className="app-auth-loading"><span>MoneyLeak</span><strong>Загружаем приложение</strong><p>Проверяем режим хранения и готовим ваши данные.</p></div></div>;
+  }
+
+  const modeText = user && configured ? "Данные сохраняются в аккаунт." : "Вы в демо-режиме. Войдите, чтобы сохранить данные в аккаунте.";
+
   return (
     <div className="app-experience">
       <Sidebar />
@@ -83,6 +89,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div><span>{page.eyebrow}</span><h1>{page.title}</h1></div>
           <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button>{user ? <button className="auth-top-button" onClick={() => void signOut()}>Выйти</button> : <Link href="/auth/login" className="auth-top-button">Войти</Link>}<Link href="/settings" className="avatar-button" aria-label="Открыть настройки профиля">{email ? email.slice(0, 2).toUpperCase() : profile?.name ? profile.name.slice(0, 2).toUpperCase() : "АК"}</Link></div>
         </header>
+        <div className={`app-mode-banner ${user && configured ? "connected" : ""}`}><span>{modeText}</span>{!user && <Link href="/auth/login">Войти</Link>}</div>
+        {syncing && <div className="app-sync-banner">Сохраняем изменения...</div>}
+        {expenseError && <div className="app-sync-banner error">{expenseError}</div>}
         <div className="app-content">{children}</div>
       </div>
       <button className="quick-add" disabled={!ready} onClick={() => setModalOpen(true)} aria-label="Добавить расход"><Plus /><span>Добавить расход</span></button>

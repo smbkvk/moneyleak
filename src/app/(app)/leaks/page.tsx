@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { LeakCard } from "../../../components/app/cards";
 import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
 import { formatMoney } from "../../../lib/expense-analytics";
@@ -24,9 +25,12 @@ export default function LeaksPage() {
 
       <div className="leaks-summary-row"><article><span>Всего на утечки</span><strong>{formatMoney(totalLeaks)}</strong></article><article><span>Потенциал экономии</span><strong>{formatMoney(totalSaving)}</strong></article><article><span>За год</span><strong>{formatMoney(totalSaving * 12)}</strong></article></div>
 
-      <section className="leaks-list"><div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>{detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>В этом месяце явных утечек не найдено</h3><p>Продолжайте следить за расходами. MoneyLeak сообщит, если какая-то категория выйдет за комфортный уровень.</p></div>}</section>
+      <section className="leaks-list">
+        <div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>
+        {detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>Явных утечек пока нет</h3><p>Продолжайте добавлять расходы. Если доставка, такси, кофе или подписки выйдут за комфортный уровень, MoneyLeak покажет это здесь.</p><Link href="/expenses">Добавить расходы</Link></div>}
+      </section>
 
-      <section className="privacy-note"><ShieldCheck /><div><strong>Данные остаются на устройстве</strong><p>Расходы хранятся только в localStorage этого браузера и не отправляются на сервер.</p></div></section>
+      <section className="privacy-note"><ShieldCheck /><div><strong>Режим хранения зависит от аккаунта</strong><p>Без входа данные остаются в этом браузере. После входа MoneyLeak может сохранять расходы в Supabase.</p></div></section>
     </div>
   );
 }
