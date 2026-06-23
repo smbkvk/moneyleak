@@ -1,16 +1,16 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { expensesRepository, readLocalExpenses, writeLocalExpenses } from "../features/expenses/expensesRepository";
 import { calculateExpenseAnalytics, monthKey } from "../lib/expense-analytics";
-import { readStorageItem, removeStorageItem, writeStorageItem } from "../lib/local-storage";
-import { STORAGE_KEYS } from "../lib/storage-keys";
+import { getSupabaseClient } from "../lib/supabase/client";
 import type { Expense, ExpenseAnalytics, NewExpense } from "../types/expense";
-import { expenseCategories } from "../types/expense";
+import { useAuth } from "./auth-store";
 
 type ExpensesContextValue = ExpenseAnalytics & {
   expenses: Expense[];
   ready: boolean;
-  addExpense: (expense: NewExpense) => Expense;
+  addExpense: (expense: NewExpense) => Promise<Expense>;
   deleteExpense: (id: string) => void;
   updateExpense: (id: string, expense: Partial<NewExpense>) => void;
   clearExpenses: () => void;
@@ -18,14 +18,6 @@ type ExpensesContextValue = ExpenseAnalytics & {
 };
 
 const ExpensesContext = createContext<ExpensesContextValue | null>(null);
-
-function isExpense(value: unknown): value is Expense {
-  if (!value || typeof value !== "object") return false;
-  const expense = value as Partial<Expense>;
-  return typeof expense.id === "string" && typeof expense.amount === "number" && expense.amount > 0 &&
-    typeof expense.category === "string" && expenseCategories.includes(expense.category as Expense["category"]) &&
-    typeof expense.description === "string" && typeof expense.date === "string" && typeof expense.createdAt === "string";
-}
 
 function createDemoExpenses(): Expense[] {
   const currentMonth = monthKey();
@@ -52,47 +44,77 @@ function createDemoExpenses(): Expense[] {
 }
 
 export function ExpensesProvider({ children }: { children: React.ReactNode }) {
+  const { user, configured, ready: authReady } = useAuth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [ready] = useState(true);
   const [canPersist, setCanPersist] = useState(false);
+  const supabase = getSupabaseClient();
+  const repositoryContext = useMemo(() => ({ supabase: configured ? supabase : null, userId: user?.id ?? null }), [configured, supabase, user?.id]);
 
   useEffect(() => {
-    let loadedExpenses: Expense[] = [];
-    try {
-      const saved = readStorageItem(STORAGE_KEYS.expenses);
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed)) loadedExpenses = parsed.filter(isExpense);
-      }
-    } catch {
-      removeStorageItem(STORAGE_KEYS.expenses);
-    }
-    const hydrationTimer = window.setTimeout(() => {
-      setExpenses(loadedExpenses);
-      setCanPersist(true);
+    if (!authReady) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      expensesRepository.list(repositoryContext).then((loaded) => {
+        if (!cancelled) {
+          setExpenses(loaded);
+          setCanPersist(true);
+        }
+      }).catch(() => {
+        if (!cancelled) {
+          setExpenses(readLocalExpenses());
+          setCanPersist(true);
+        }
+      });
     }, 0);
-    return () => window.clearTimeout(hydrationTimer);
-  }, []);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [authReady, repositoryContext]);
 
   useEffect(() => {
-    if (!canPersist) return;
-    writeStorageItem(STORAGE_KEYS.expenses, JSON.stringify(expenses));
-  }, [expenses, canPersist]);
+    if (!canPersist || repositoryContext.userId) return;
+    writeLocalExpenses(expenses);
+  }, [expenses, canPersist, repositoryContext.userId]);
 
-  const addExpense = useCallback((expense: NewExpense) => {
-    const created: Expense = {
+  const addExpense = useCallback(async (expense: NewExpense) => {
+    const optimistic: Expense = {
       ...expense,
       id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
       createdAt: new Date().toISOString(),
     };
-    setExpenses((current) => [created, ...current]);
-    return created;
-  }, []);
+    setExpenses((current) => [optimistic, ...current]);
+    try {
+      const created = await expensesRepository.add(repositoryContext, expense);
+      setExpenses((current) => current.map((item) => item.id === optimistic.id ? created : item));
+      return created;
+    } catch {
+      return optimistic;
+    }
+  }, [repositoryContext]);
 
-  const deleteExpense = useCallback((id: string) => setExpenses((current) => current.filter((expense) => expense.id !== id)), []);
-  const updateExpense = useCallback((id: string, updates: Partial<NewExpense>) => setExpenses((current) => current.map((expense) => expense.id === id ? { ...expense, ...updates } : expense)), []);
-  const clearExpenses = useCallback(() => setExpenses([]), []);
-  const loadDemoData = useCallback(() => setExpenses(createDemoExpenses()), []);
+  const deleteExpense = useCallback((id: string) => {
+    setExpenses((current) => current.filter((expense) => expense.id !== id));
+    void expensesRepository.remove(repositoryContext, id);
+  }, [repositoryContext]);
+
+  const updateExpense = useCallback((id: string, updates: Partial<NewExpense>) => {
+    setExpenses((current) => current.map((expense) => expense.id === id ? { ...expense, ...updates } : expense));
+    void expensesRepository.update(repositoryContext, id, updates);
+  }, [repositoryContext]);
+
+  const clearExpenses = useCallback(() => {
+    setExpenses([]);
+    if (!repositoryContext.userId) void expensesRepository.clearLocal();
+  }, [repositoryContext.userId]);
+
+  const loadDemoData = useCallback(() => {
+    const demo = createDemoExpenses();
+    setExpenses(demo);
+    if (!repositoryContext.userId) writeLocalExpenses(demo);
+  }, [repositoryContext.userId]);
+
   const analytics = useMemo(() => calculateExpenseAnalytics(expenses), [expenses]);
 
   const value = useMemo<ExpensesContextValue>(() => ({

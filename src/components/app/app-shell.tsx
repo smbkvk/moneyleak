@@ -7,6 +7,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { expenseCategories, type ExpenseCategory } from "../../types/expense";
 import { useExpenses } from "../../store/expenses-store";
 import { useProfile } from "../../store/profile-store";
+import { useAuth } from "../../store/auth-store";
 import { BottomNav, Sidebar } from "./app-navigation";
 
 export const OPEN_EXPENSE_MODAL_EVENT = "moneyleak:open-expense-modal";
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const page = titles[pathname] ?? titles["/dashboard"];
   const { addExpense, ready } = useExpenses();
   const { profile } = useProfile();
+  const { email, user, signOut } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("Доставка");
@@ -61,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
-    addExpense({ amount: parsedAmount, category, description: description.trim(), date });
+    void addExpense({ amount: parsedAmount, category, description: description.trim(), date });
     setAmount("");
     setDescription("");
     setCategory("Доставка");
@@ -79,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-stage">
         <header className="app-topbar">
           <div><span>{page.eyebrow}</span><h1>{page.title}</h1></div>
-          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button><Link href="/settings" className="avatar-button" aria-label="Открыть настройки профиля">{profile?.name ? profile.name.slice(0, 2).toUpperCase() : "АК"}</Link></div>
+          <div className="app-topbar-actions"><button className="month-button"><CalendarDays />{monthLabel}</button>{user ? <button className="auth-top-button" onClick={() => void signOut()}>Выйти</button> : <Link href="/auth/login" className="auth-top-button">Войти</Link>}<Link href="/settings" className="avatar-button" aria-label="Открыть настройки профиля">{email ? email.slice(0, 2).toUpperCase() : profile?.name ? profile.name.slice(0, 2).toUpperCase() : "АК"}</Link></div>
         </header>
         <div className="app-content">{children}</div>
       </div>
