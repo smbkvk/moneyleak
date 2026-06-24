@@ -10,7 +10,7 @@ export const expenseCategories = [
   "Другое",
 ] as const;
 
-export type ExpenseCategory = (typeof expenseCategories)[number];
+export type ExpenseCategory = string;
 
 export type Expense = {
   id: string;

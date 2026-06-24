@@ -6,9 +6,11 @@ import {
   Flag,
   LayoutDashboard,
   ReceiptText,
-  Sparkles,
   Settings,
+  Sparkles,
+  Tags,
   Trophy,
+  WalletCards,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,11 +46,13 @@ export function Sidebar() {
           const Icon = item.icon;
           return <Link key={item.href} href={item.href} className={pathname === item.href ? "active" : ""}><Icon /><span>{item.label}</span></Link>;
         })}
+        <Link href="/income" className={pathname === "/income" ? "active" : ""}><WalletCards /><span>Доходы</span></Link>
+        <Link href="/categories" className={pathname === "/categories" ? "active" : ""}><Tags /><span>Категории</span></Link>
         <Link href="/review" className={pathname === "/review" ? "active" : ""}><Sparkles /><span>Финразбор</span></Link>
         <Link href="/challenges" className={pathname === "/challenges" ? "active" : ""}><Trophy /><span>Челленджи</span><i>5</i></Link>
         <Link href="/settings" className={pathname === "/settings" ? "active" : ""}><Settings /><span>Настройки</span></Link>
       </nav>
-      <div className="sidebar-tip"><Crosshair /><div><strong>Локальный режим</strong><span>Все данные остаются на этом устройстве</span></div></div>
+      <div className="sidebar-tip"><Crosshair /><div><strong>Демо или аккаунт</strong><span>Без входа данные остаются на устройстве, после входа — в Supabase.</span></div></div>
     </aside>
   );
 }

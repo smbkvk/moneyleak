@@ -41,5 +41,11 @@ export type MoneyChallenge = {
   durationDays: number;
   estimatedSavings: number;
   startDate: string | null;
+  endDate: string | null;
   status: ChallengeStatus;
+  createdAt?: string;
+  completedAt?: string | null;
+  failedAt?: string | null;
+  failReason?: string | null;
+  violationsCount?: number;
 };

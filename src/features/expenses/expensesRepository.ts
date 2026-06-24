@@ -1,8 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readStorageItem, removeStorageItem, writeStorageItem } from "../../lib/local-storage";
 import { STORAGE_KEYS } from "../../lib/storage-keys";
-import type { Expense, ExpenseCategory, NewExpense } from "../../types/expense";
-import { expenseCategories } from "../../types/expense";
+import type { Expense, NewExpense } from "../../types/expense";
 import type { ExpenseRow } from "../../types/supabase";
 
 export type RepositoryContext = {
@@ -14,8 +13,8 @@ export function isExpense(value: unknown): value is Expense {
   if (!value || typeof value !== "object") return false;
   const expense = value as Partial<Expense>;
   return typeof expense.id === "string" && typeof expense.amount === "number" && expense.amount > 0 &&
-    typeof expense.category === "string" && expenseCategories.includes(expense.category as ExpenseCategory) &&
-    typeof expense.description === "string" && typeof expense.date === "string" && typeof expense.createdAt === "string";
+    typeof expense.category === "string" && typeof expense.description === "string" &&
+    typeof expense.date === "string" && typeof expense.createdAt === "string";
 }
 
 export function createExpenseId(prefix = "expense") {
@@ -42,7 +41,7 @@ function fromRow(row: ExpenseRow): Expense {
   return {
     id: row.id,
     amount: Number(row.amount),
-    category: expenseCategories.includes(row.category as ExpenseCategory) ? row.category as ExpenseCategory : "Другое" as ExpenseCategory,
+    category: row.category || "Другое",
     description: row.description ?? "",
     date: row.date,
     createdAt: row.created_at,
@@ -78,11 +77,7 @@ export const expensesRepository = {
       writeLocalExpenses([created, ...readLocalExpenses()]);
       return created;
     }
-    const { data, error } = await context.supabase
-      .from("expenses")
-      .insert(toInsert(expense, context.userId))
-      .select("*")
-      .single();
+    const { data, error } = await context.supabase.from("expenses").insert(toInsert(expense, context.userId)).select("*").single();
     if (error) throw error;
     return fromRow(data as ExpenseRow);
   },
@@ -101,12 +96,11 @@ export const expensesRepository = {
       writeLocalExpenses(readLocalExpenses().map((expense) => expense.id === id ? { ...expense, ...updates } : expense));
       return;
     }
-    const { error } = await context.supabase.from("expenses").update({
-      amount: updates.amount,
-      category: updates.category,
-      description: updates.description,
-      date: updates.date,
-    }).eq("id", id).eq("user_id", context.userId);
+    const { error } = await context.supabase
+      .from("expenses")
+      .update({ amount: updates.amount, category: updates.category, description: updates.description, date: updates.date })
+      .eq("id", id)
+      .eq("user_id", context.userId);
     if (error) throw error;
   },
 

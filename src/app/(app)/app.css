@@ -564,3 +564,192 @@
 @media (prefers-reduced-motion: reduce) {
   .app-experience * { scroll-behavior: auto !important; }
 }
+
+.dashboard-actions,
+.settings-shortcuts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.dashboard-actions button,
+.dashboard-actions a,
+.settings-shortcuts a,
+.income-hero button {
+  min-height: 52px;
+  border: 1px solid rgba(184, 243, 75, 0.22);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(184, 243, 75, 0.16), rgba(75, 229, 209, 0.08));
+  color: #f6fff8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.income-hero {
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 28px;
+  padding: 22px;
+  background: radial-gradient(circle at 20% 10%, rgba(184, 243, 75, 0.2), transparent 38%),
+    linear-gradient(135deg, rgba(20, 36, 28, 0.96), rgba(16, 18, 31, 0.96));
+  display: grid;
+  gap: 18px;
+}
+
+.income-hero span,
+.income-hero p,
+.budget-list span,
+.budget-progress-list span,
+.categories-list small {
+  color: var(--app-muted);
+}
+
+.income-hero strong {
+  display: block;
+  margin: 6px 0;
+  font-size: clamp(2rem, 10vw, 4rem);
+  line-height: 0.95;
+}
+
+.income-card b {
+  color: var(--lime);
+}
+
+.transaction-filters,
+.compact-form {
+  display: grid;
+  gap: 12px;
+}
+
+.transaction-filters label,
+.compact-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.transaction-filters input,
+.transaction-filters select,
+.compact-form input,
+.compact-form select,
+.categories-list input,
+.inline-money input {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6fff8;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+
+.form-helper-link {
+  color: var(--lime);
+  font-size: 0.82rem;
+  text-decoration: none;
+  margin-top: 2px;
+}
+
+.inline-money {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-money b {
+  color: var(--lime);
+}
+
+.budget-list,
+.budget-progress-list,
+.categories-list > div {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.budget-list article,
+.budget-progress-list article,
+.categories-list article {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.budget-list article {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.budget-list button,
+.categories-list button {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffb5b5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.categories-list article {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.categories-list article button,
+.categories-list article small {
+  grid-column: 2;
+}
+
+.budget-progress-list article.warning .app-progress span {
+  background: #ffcf66;
+}
+
+.budget-progress-list article.danger .app-progress span {
+  background: #ff6b6b;
+}
+
+.challenge-violations {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  padding: 10px 12px;
+  color: var(--app-muted);
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+}
+
+.challenge-violations.danger {
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd0d0;
+}
+
+.challenge-status.failed {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ffb5b5;
+}
+
+.app-challenge-card.failed {
+  border-color: rgba(255, 107, 107, 0.28);
+}
+
+@media (min-width: 720px) {
+  .dashboard-actions,
+  .settings-shortcuts,
+  .transaction-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .income-hero {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}

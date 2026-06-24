@@ -27,10 +27,10 @@ export default function LeaksPage() {
 
       <section className="leaks-list">
         <div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>
-        {detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>Явных утечек пока нет</h3><p>Продолжайте добавлять расходы. Если доставка, такси, кофе или подписки выйдут за комфортный уровень, MoneyLeak покажет это здесь.</p><Link href="/expenses">Добавить расходы</Link></div>}
+        {detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>Явных утечек пока нет</h3><p>Продолжайте добавлять расходы. Если доставка, такси, кофе, маркетплейсы или подписки выйдут за комфортный уровень, MoneyLeak покажет это здесь.</p><Link href="/expenses">Добавить расходы</Link></div>}
       </section>
 
-      <section className="privacy-note"><ShieldCheck /><div><strong>Режим хранения зависит от аккаунта</strong><p>Без входа данные остаются в этом браузере. После входа MoneyLeak может сохранять расходы в Supabase.</p></div></section>
+      <section className="privacy-note"><ShieldCheck /><div><strong>Режим хранения зависит от аккаунта</strong><p>Без входа данные остаются в этом браузере. После входа MoneyLeak сохраняет операции в Supabase.</p></div></section>
     </div>
   );
 }

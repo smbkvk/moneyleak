@@ -44,10 +44,48 @@ create table if not exists public.challenges (
   created_at timestamp with time zone default now()
 );
 
+create table if not exists public.incomes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  amount numeric not null,
+  source text not null,
+  description text,
+  date date not null,
+  created_at timestamp with time zone default now()
+);
+
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  name text not null,
+  type text not null default 'expense',
+  icon text,
+  color text,
+  is_default boolean default false,
+  created_at timestamp with time zone default now()
+);
+
+create table if not exists public.category_budgets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  category text not null,
+  monthly_limit numeric not null,
+  created_at timestamp with time zone default now()
+);
+
+alter table public.challenges add column if not exists end_date date;
+alter table public.challenges add column if not exists completed_at timestamp with time zone;
+alter table public.challenges add column if not exists failed_at timestamp with time zone;
+alter table public.challenges add column if not exists fail_reason text;
+alter table public.challenges add column if not exists violations_count integer default 0;
+
 alter table public.profiles enable row level security;
 alter table public.expenses enable row level security;
 alter table public.goals enable row level security;
 alter table public.challenges enable row level security;
+alter table public.incomes enable row level security;
+alter table public.categories enable row level security;
+alter table public.category_budgets enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 drop policy if exists "profiles_insert_own" on public.profiles;
@@ -65,6 +103,18 @@ drop policy if exists "challenges_select_own" on public.challenges;
 drop policy if exists "challenges_insert_own" on public.challenges;
 drop policy if exists "challenges_update_own" on public.challenges;
 drop policy if exists "challenges_delete_own" on public.challenges;
+drop policy if exists "incomes_select_own" on public.incomes;
+drop policy if exists "incomes_insert_own" on public.incomes;
+drop policy if exists "incomes_update_own" on public.incomes;
+drop policy if exists "incomes_delete_own" on public.incomes;
+drop policy if exists "categories_select_own" on public.categories;
+drop policy if exists "categories_insert_own" on public.categories;
+drop policy if exists "categories_update_own" on public.categories;
+drop policy if exists "categories_delete_own" on public.categories;
+drop policy if exists "category_budgets_select_own" on public.category_budgets;
+drop policy if exists "category_budgets_insert_own" on public.category_budgets;
+drop policy if exists "category_budgets_update_own" on public.category_budgets;
+drop policy if exists "category_budgets_delete_own" on public.category_budgets;
 
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = user_id);
 create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = user_id);
@@ -85,3 +135,18 @@ create policy "challenges_select_own" on public.challenges for select using (aut
 create policy "challenges_insert_own" on public.challenges for insert with check (auth.uid() = user_id);
 create policy "challenges_update_own" on public.challenges for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "challenges_delete_own" on public.challenges for delete using (auth.uid() = user_id);
+
+create policy "incomes_select_own" on public.incomes for select using (auth.uid() = user_id);
+create policy "incomes_insert_own" on public.incomes for insert with check (auth.uid() = user_id);
+create policy "incomes_update_own" on public.incomes for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "incomes_delete_own" on public.incomes for delete using (auth.uid() = user_id);
+
+create policy "categories_select_own" on public.categories for select using (auth.uid() = user_id);
+create policy "categories_insert_own" on public.categories for insert with check (auth.uid() = user_id);
+create policy "categories_update_own" on public.categories for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "categories_delete_own" on public.categories for delete using (auth.uid() = user_id);
+
+create policy "category_budgets_select_own" on public.category_budgets for select using (auth.uid() = user_id);
+create policy "category_budgets_insert_own" on public.category_budgets for insert with check (auth.uid() = user_id);
+create policy "category_budgets_update_own" on public.category_budgets for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "category_budgets_delete_own" on public.category_budgets for delete using (auth.uid() = user_id);

@@ -11,7 +11,7 @@ import { expenseCategories } from "../types/expense";
 export const MONTHLY_BUDGET = 80_000;
 export const MOCK_MONTHLY_INCOME = 142_000;
 
-export const categoryMeta: Record<ExpenseCategory, { color: string; tone: "lime" | "cyan" | "violet" | "orange" | "blue" }> = {
+export const categoryMeta: Record<string, { color: string; tone: "lime" | "cyan" | "violet" | "orange" | "blue" }> = {
   "Еда": { color: "#b8f34b", tone: "lime" },
   "Доставка": { color: "#ff9f66", tone: "orange" },
   "Такси": { color: "#4be5d1", tone: "cyan" },
@@ -23,16 +23,25 @@ export const categoryMeta: Record<ExpenseCategory, { color: string; tone: "lime"
   "Другое": { color: "#64726b", tone: "cyan" },
 };
 
+const fallbackColors = ["#b8f34b", "#4be5d1", "#9f8cff", "#ff9f66", "#72a7ff", "#c879ff"];
+
+export function getCategoryMeta(category: string) {
+  if (categoryMeta[category]) return categoryMeta[category];
+  const index = Math.abs([...category].reduce((sum, char) => sum + char.charCodeAt(0), 0)) % fallbackColors.length;
+  const tones = ["lime", "cyan", "violet", "orange", "blue", "violet"] as const;
+  return { color: fallbackColors[index], tone: tones[index] };
+}
+
 const leakRules: Partial<Record<ExpenseCategory, { threshold: number; reason: string; recommendation: string }>> = {
   "Доставка": {
     threshold: 5_000,
-    reason: "Расходы на готовую еду заметно выше комфортного уровня.",
+    reason: "На готовую еду ушло заметно больше комфортного уровня.",
     recommendation: "Запланируйте домашние ужины на несколько дней и оставьте один вечер для доставки.",
   },
   "Такси": {
     threshold: 4_000,
-    reason: "Поездки на такси стали регулярной статьёй расходов.",
-    recommendation: "Замените две короткие поездки в неделю общественным транспортом или прогулкой.",
+    reason: "Такси стало регулярной статьёй расходов.",
+    recommendation: "Замените пару коротких поездок в неделю общественным транспортом или прогулкой.",
   },
   "Кофе": {
     threshold: 3_000,
@@ -42,12 +51,12 @@ const leakRules: Partial<Record<ExpenseCategory, { threshold: number; reason: st
   "Маркетплейсы": {
     threshold: 5_000,
     reason: "Онлайн-покупки занимают слишком большую долю месячных расходов.",
-    recommendation: "Используйте правило 24 часов перед оформлением необязательной покупки.",
+    recommendation: "Используйте правило 24 часов перед необязательной покупкой.",
   },
   "Подписки": {
     threshold: 1_500,
-    reason: "Сумма регулярных списаний выше обычного набора подписок.",
-    recommendation: "Проверьте последние списания и отключите сервисы, которыми давно не пользовались.",
+    reason: "Регулярные списания выше обычного набора подписок.",
+    recommendation: "Проверьте последние списания и отключите сервисы, которыми давно не пользуетесь.",
   },
 };
 
@@ -75,11 +84,15 @@ export function formatExpenseDate(value: string) {
   return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(date);
 }
 
-export function sortExpenses(expenses: Expense[]) {
-  return [...expenses].sort((a, b) => {
+export function sortByDateDesc<T extends { date: string; createdAt: string }>(items: T[]) {
+  return [...items].sort((a, b) => {
     const dateDifference = b.date.localeCompare(a.date);
     return dateDifference || b.createdAt.localeCompare(a.createdAt);
   });
+}
+
+export function sortExpenses(expenses: Expense[]) {
+  return sortByDateDesc(expenses);
 }
 
 function buildDailyTrend(expenses: Expense[], now: Date): DailySpending[] {
@@ -103,14 +116,16 @@ export function calculateExpenseAnalytics(expenses: Expense[], now = new Date())
   const monthlyExpenses = sortExpenses(expenses.filter((expense) => expense.date.startsWith(currentMonth)));
   const totalSpentThisMonth = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-  const spendingByCategory = expenseCategories
+  const categoryNames = Array.from(new Set([...expenseCategories, ...monthlyExpenses.map((expense) => expense.category)]));
+  const spendingByCategory = categoryNames
     .map<CategorySpending>((category) => {
       const amount = monthlyExpenses.filter((expense) => expense.category === category).reduce((sum, expense) => sum + expense.amount, 0);
+      const meta = getCategoryMeta(category);
       return {
         category,
         amount,
         percent: totalSpentThisMonth ? Math.round((amount / totalSpentThisMonth) * 100) : 0,
-        color: categoryMeta[category].color,
+        color: meta.color,
       };
     })
     .filter((item) => item.amount > 0)

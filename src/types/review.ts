@@ -33,6 +33,8 @@ export type GoalImpact = {
 
 export type MonthlyReview = {
   spentThisMonth: number;
+  totalIncomeThisMonth: number;
+  remainingMoney: number;
   remainingBudget: number;
   budgetUsagePercent: number;
   topCategoryName: string;
