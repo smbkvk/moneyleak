@@ -1,7 +1,8 @@
 "use client";
 
 import { Database, Plus, Sparkles } from "lucide-react";
-import { useExpenses } from "../../store/expenses-store";
+import { hasLocalFinanceData, seedDemoData } from "../../lib/demo-data";
+import { useAuth } from "../../store/auth-store";
 import { OPEN_EXPENSE_MODAL_EVENT } from "./app-shell";
 
 export function ExpenseLoadingState() {
@@ -9,8 +10,17 @@ export function ExpenseLoadingState() {
 }
 
 export function EmptyExpensesState({ compact = false }: { compact?: boolean }) {
-  const { loadDemoData } = useExpenses();
+  const { user, configured } = useAuth();
   const openModal = () => window.dispatchEvent(new Event(OPEN_EXPENSE_MODAL_EVENT));
+  function loadDemoData() {
+    if (user && configured) {
+      window.alert("Демо-данные доступны только в локальном демо-режиме, чтобы не смешивать их с аккаунтом.");
+      return;
+    }
+    if (hasLocalFinanceData() && !window.confirm("Заменить текущие локальные данные демо-набором?")) return;
+    seedDemoData();
+    window.location.reload();
+  }
   return <div className={`empty-state interactive ${compact ? "compact" : ""}`}>
     <span><Sparkles /></span>
     <h3>Пока нет расходов</h3>

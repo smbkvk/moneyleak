@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Database, Repeat, RotateCcw, Save, Tags, UploadCloud, WalletCards, X } from "lucide-react";
+import { Check, Crown, Database, Repeat, RotateCcw, Save, Tags, UploadCloud, WalletCards, X } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ExpenseLoadingState } from "../../../components/app/expense-state";
@@ -11,6 +11,7 @@ import { goalsRepository } from "../../../features/goals/goalsRepository";
 import { incomesRepository, readLocalIncomes } from "../../../features/incomes/incomesRepository";
 import { profileRepository } from "../../../features/profile/profileRepository";
 import { getSupabaseClient } from "../../../lib/supabase/client";
+import { clearDemoData, hasLocalFinanceData, seedDemoData } from "../../../lib/demo-data";
 import { useAuth } from "../../../store/auth-store";
 import { useCategories } from "../../../store/categories-store";
 import { useChallenges } from "../../../store/challenges-store";
@@ -103,6 +104,7 @@ export default function SettingsPage() {
 
   function clearLocalData() {
     if (!window.confirm("Очистить локальные данные на этом устройстве?")) return;
+    clearDemoData();
     void expensesRepository.clearLocal();
     void incomesRepository.clearLocal();
     void goalsRepository.clearLocal();
@@ -118,6 +120,24 @@ export default function SettingsPage() {
     }
     setLocalCounts({ expenses: 0, incomes: 0, categories: 0, budgets: 0 });
     setDataMessage("Локальные данные очищены.");
+  }
+
+  function loadDemoData() {
+    if (user && configured) {
+      setDataMessage("Демо-данные не загружаются в аккаунт, чтобы не смешивать их с реальными данными. Выйдите из аккаунта или используйте демо-режим.");
+      return;
+    }
+    if (hasLocalFinanceData() && !window.confirm("Заменить текущие локальные данные демо-набором? Это перезапишет данные в демо-режиме на этом устройстве.")) return;
+    seedDemoData();
+    setDataMessage("Демо-данные загружены. Обновляем приложение...");
+    window.setTimeout(() => window.location.reload(), 450);
+  }
+
+  function removeDemoData() {
+    if (!window.confirm("Очистить локальные демо-данные на этом устройстве?")) return;
+    clearDemoData();
+    setDataMessage("Демо-данные очищены. Обновляем приложение...");
+    window.setTimeout(() => window.location.reload(), 450);
   }
 
   const storageMode = user && configured ? "Аккаунт подключён" : "Демо-режим";
@@ -194,6 +214,7 @@ export default function SettingsPage() {
         <Link href="/recurring"><Repeat />Регулярные платежи</Link>
         <Link href="/categories"><Tags />Управлять категориями</Link>
         <Link href="/categories"><Tags />Управлять лимитами</Link>
+        <Link href="/premium"><Crown />Premium <span className="premium-inline-badge">Скоро</span></Link>
       </section>
 
       <section className="settings-notice">
@@ -220,6 +241,8 @@ export default function SettingsPage() {
           <article><Database /><div><span>Локальные данные</span><strong>{localCounts.expenses + localCounts.incomes}</strong><p>Расходы: {localCounts.expenses}, доходы: {localCounts.incomes}, свои категории: {localCounts.categories}, лимиты: {localCounts.budgets}.</p></div></article>
         </div>
         <div className="settings-actions data-actions">
+          <button type="button" className="settings-save" onClick={loadDemoData}><Database />Загрузить демо-данные</button>
+          <button type="button" className="settings-cancel" onClick={removeDemoData}>Очистить демо-данные</button>
           <button type="button" className="settings-reset" onClick={clearLocalData}><X />Очистить локальные данные</button>
           {user && configured && <button type="button" className="settings-save" onClick={() => void migrateLocalData()} disabled={migrating}><UploadCloud />{migrating ? "Переносим..." : "Перенести локальные данные в аккаунт"}</button>}
         </div>

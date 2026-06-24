@@ -1,6 +1,6 @@
 # MoneyLeak
 
-MoneyLeak — мобильное PWA-style приложение для учёта расходов, поиска финансовых утечек, целей накопления, челленджей и rule-based финансового разбора месяца.
+MoneyLeak — мобильное PWA-style приложение для учёта расходов, поиска финансовых утечек, целей накопления, челленджей, регулярных платежей и rule-based финансового разбора месяца.
 
 Приложение работает в двух режимах:
 
@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Откройте [http://localhost:3000](http://localhost:3000).
+Откройте [http://localhost:3000](http://localhost:3000). Если порт занят, Next.js может запуститься на следующем свободном порту.
 
 ## Проверки
 
@@ -36,7 +36,7 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-Если Supabase-переменные не заполнены, приложение продолжит работать в демо-режиме. Не добавляйте секретные ключи в публичные переменные и не коммитьте `.env.local`.
+Если Supabase-переменные пустые, приложение продолжит работать в демо-режиме. Не добавляйте секретные ключи в публичные `NEXT_PUBLIC_*` переменные и не коммитьте `.env.local`.
 
 ## Supabase setup
 
@@ -48,6 +48,15 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 RLS-политики уже описаны в `supabase/schema.sql`: пользователь может читать и менять только свои записи.
 
+## Демо-данные
+
+В настройках есть кнопки:
+
+- `Загрузить демо-данные`
+- `Очистить демо-данные`
+
+Демо-набор включает профиль, доходы, расходы, утечки, цели, взносы, категории, лимиты, челленджи и регулярные платежи. В режиме аккаунта демо-данные не записываются в Supabase, чтобы не смешивать тестовые данные с реальными.
+
 ## Деплой на Vercel
 
 1. Импортируйте репозиторий в Vercel.
@@ -57,18 +66,18 @@ RLS-политики уже описаны в `supabase/schema.sql`: польз�
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 3. Запустите deploy.
 
-Если Supabase не настроен в окружении Vercel, приложение также откроется в демо-режиме.
+Если Supabase не настроен в окружении Vercel, MoneyLeak откроется в демо-режиме.
 
 ## PWA
 
-PWA manifest находится в `public/manifest.json`, иконки — в `public/icons`. Приложение настроено для standalone-режима и стартует с `/dashboard`.
+Manifest находится в `public/manifest.json`, иконки — в `public/icons`. Приложение настроено для standalone-режима и стартует с `/dashboard`.
 
 ## Структура
 
-- `src/app` — страницы App Router и стили
-- `src/components` — переиспользуемые UI-компоненты
-- `src/features` — repository layer для localStorage/Supabase
-- `src/store` — клиентские hooks/providers
-- `src/lib` — утилиты, аналитика, Supabase helpers
-- `src/types` — общие TypeScript-типы
-- `supabase/schema.sql` — схема базы и RLS-политики
+- `src/app` — страницы App Router и стили.
+- `src/components` — переиспользуемые UI-компоненты.
+- `src/features` — repository layer для localStorage/Supabase.
+- `src/store` — клиентские hooks/providers.
+- `src/lib` — утилиты, аналитика, демо-данные, Supabase helpers.
+- `src/types` — общие TypeScript-типы.
+- `supabase/schema.sql` — схема базы и RLS-политики.

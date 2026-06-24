@@ -1,6 +1,5 @@
-import { AuthProvider } from "../../store/auth-store";
-import { ProfileProvider } from "../../store/profile-store";
+import { AppProviders } from "../../components/app/app-providers";
 
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
-  return <AuthProvider><ProfileProvider>{children}</ProfileProvider></AuthProvider>;
+  return <AppProviders>{children}</AppProviders>;
 }

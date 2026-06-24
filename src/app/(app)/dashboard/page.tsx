@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const { profile, ready: profileReady } = useProfile();
   const { goals, ready: goalsReady } = useGoals();
   const { challenges, ready: challengesReady } = useChallenges();
-  const { budgets } = useCategories();
+  const { budgets, expenseCategories } = useCategories();
   const { activeRecurringPayments, upcomingRecurringPayments, monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
   const { expenses, totalSpentThisMonth, recentExpenses, spendingByCategory, detectedLeaks } = expenseData;
   const { totalIncomeThisMonth, recentIncomes } = incomeData;
@@ -45,6 +45,14 @@ export default function DashboardPage() {
     ...recentExpenses.map((expense) => ({ id: `e-${expense.id}`, type: "expense" as const, date: expense.date, createdAt: expense.createdAt, title: expense.description || expense.category, category: expense.category, amount: -expense.amount })),
     ...recentIncomes.map((income) => ({ id: `i-${income.id}`, type: "income" as const, date: income.date, createdAt: income.createdAt, title: income.description || income.source, category: income.source, amount: income.amount })),
   ].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+  const setupItems = [
+    { label: "Добавить доход", done: incomeData.incomes.length > 0, action: () => window.dispatchEvent(new Event(OPEN_INCOME_MODAL_EVENT)) },
+    { label: "Добавить расход", done: expenses.length > 0, action: () => window.dispatchEvent(new Event(OPEN_EXPENSE_MODAL_EVENT)) },
+    { label: "Создать цель", done: goals.length > 0, href: "/goals" },
+    { label: "Настроить категории", done: budgets.length > 0 || expenseCategories.some((category) => !category.isDefault), href: "/categories" },
+    { label: "Запустить челлендж", done: challenges.some((challenge) => challenge.status === "active" || challenge.status === "completed"), href: "/challenges" },
+  ];
+  const incompleteSetupItems = setupItems.filter((item) => !item.done);
 
   let recommendation = "Явных утечек нет. Можно сфокусироваться на цели накопления.";
   if (mainLeak?.category === "Доставка") recommendation = "Доставка — главная утечка месяца. Попробуйте челлендж на 7 дней без доставки.";
@@ -53,6 +61,7 @@ export default function DashboardPage() {
 
   return <div className="dashboard-page app-page">
     {!profile && <section className="onboarding-cta"><span className="app-icon lime"><Settings2 /></span><div><small>Настройте MoneyLeak под себя</small><strong>Укажите ожидаемый доход, лимит и финансовую цель</strong><p>Реальные доходы можно добавлять отдельными поступлениями.</p></div><Link href="/onboarding">Начать <ArrowRight /></Link></section>}
+    {incompleteSetupItems.length > 0 && <section className="first-steps-card"><div className="app-section-head"><div><span>Первые шаги</span><h2>Настройте MoneyLeak под себя</h2></div><strong>{setupItems.length - incompleteSetupItems.length}/{setupItems.length}</strong></div><div className="first-steps-list">{setupItems.map((item) => item.href ? <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span>{item.done ? "✓" : "•"}</span>{item.label}<ArrowRight /></Link> : <button key={item.label} type="button" className={item.done ? "done" : ""} onClick={item.action}><span>{item.done ? "✓" : "•"}</span>{item.label}<ArrowRight /></button>)}</div></section>}
     <section className="app-welcome-banner"><div><span>Добрый день{profile?.name ? `, ${profile.name}` : ""}</span><h2>{expenses.length || totalIncomeThisMonth ? <>Финансы стали <em>понятнее</em></> : <>Начните видеть деньги <em>яснее</em></>}</h2><p>{profile ? `Фокус: ${profile.mainGoal.toLocaleLowerCase("ru-RU")}.` : "Добавьте доходы, расходы или завершите настройку профиля."}</p></div><div className="welcome-score"><strong>{monthlyReview.healthScore.value}</strong><span>финансовый<br />пульс</span></div></section>
     {!expenses.length && !totalIncomeThisMonth && <section className="app-panel"><EmptyExpensesState compact /></section>}
 

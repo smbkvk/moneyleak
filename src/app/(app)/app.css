@@ -1020,6 +1020,222 @@
   color: var(--app-muted);
 }
 
+.sidebar-group {
+  display: grid;
+  gap: 6px;
+}
+
+.sidebar-group p {
+  margin: 12px 8px 2px;
+  color: var(--app-muted);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.first-steps-card,
+.more-hero,
+.premium-hero,
+.premium-note {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  padding: 18px;
+  background: linear-gradient(145deg, rgba(31, 41, 55, 0.82), rgba(8, 12, 20, 0.94));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+
+.first-steps-list,
+.more-grid,
+.premium-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.first-steps-list a,
+.first-steps-list button,
+.more-card {
+  min-height: 54px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #f6fff8;
+  text-decoration: none;
+}
+
+.first-steps-list a,
+.first-steps-list button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  font-weight: 850;
+  text-align: left;
+}
+
+.first-steps-list button {
+  cursor: pointer;
+}
+
+.first-steps-list .done {
+  color: rgba(246, 255, 248, 0.62);
+  background: rgba(53, 239, 154, 0.08);
+}
+
+.first-steps-list span {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(53, 239, 154, 0.14);
+  color: var(--lime);
+}
+
+.more-page,
+.premium-page {
+  display: grid;
+  gap: 16px;
+}
+
+.more-hero span,
+.premium-hero span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lime);
+  font-size: 0.82rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.more-hero h2,
+.premium-hero h2,
+.premium-note h3 {
+  margin: 8px 0;
+  font-size: clamp(1.45rem, 7vw, 2.6rem);
+}
+
+.more-hero p,
+.premium-hero p,
+.premium-note p,
+.premium-card p {
+  margin: 0;
+  color: var(--app-muted);
+  line-height: 1.55;
+}
+
+.more-section {
+  display: grid;
+  gap: 10px;
+}
+
+.more-section h3 {
+  margin: 2px 2px 0;
+}
+
+.more-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.more-card-icon,
+.premium-card span {
+  width: 42px;
+  height: 42px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lime);
+  background: rgba(53, 239, 154, 0.12);
+}
+
+.more-card strong,
+.more-card small {
+  display: block;
+}
+
+.more-card small {
+  margin-top: 3px;
+  color: var(--app-muted);
+  line-height: 1.35;
+}
+
+.more-card em,
+.premium-inline-badge,
+.premium-card em {
+  border-radius: 999px;
+  padding: 5px 8px;
+  background: rgba(168, 85, 247, 0.18);
+  color: #dec7ff;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.premium-hero {
+  overflow: hidden;
+  position: relative;
+}
+
+.premium-hero::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 180px;
+  height: 180px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.38), transparent 70%);
+}
+
+.premium-hero button {
+  margin-top: 18px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 22px;
+  background: var(--lime);
+  color: #07120d;
+  font-weight: 950;
+}
+
+.premium-hero button:disabled {
+  opacity: 0.82;
+}
+
+.premium-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.premium-card div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.premium-card h3 {
+  margin: 14px 0 7px;
+}
+
+.premium-note a {
+  display: inline-flex;
+  margin-top: 12px;
+  color: var(--lime);
+  font-weight: 900;
+}
+
 @media (min-width: 720px) {
   .dashboard-actions,
   .settings-shortcuts,
@@ -1037,6 +1253,11 @@
   }
 
   .export-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .more-grid,
+  .premium-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

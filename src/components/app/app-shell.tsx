@@ -31,6 +31,8 @@ const titles: Record<string, { title: string; eyebrow: string }> = {
   "/review": { title: "Финансовый разбор", eyebrow: "Персональные выводы месяца" },
   "/settings": { title: "Настройки", eyebrow: "Ваш профиль и данные" },
   "/categories": { title: "Категории", eyebrow: "Расходы, доходы и лимиты" },
+  "/more": { title: "Ещё", eyebrow: "Все разделы MoneyLeak" },
+  "/premium": { title: "Premium", eyebrow: "Будущие возможности MoneyLeak" },
 };
 
 function todayInputValue() {
