@@ -19,6 +19,9 @@ export default function CategoriesPage() {
   const [color, setColor] = useState(colors[0]);
   const [budgetCategory, setBudgetCategory] = useState(expenseCategories[0]?.name ?? "Доставка");
   const [budgetAmount, setBudgetAmount] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [budgetError, setBudgetError] = useState("");
+  const [message, setMessage] = useState("");
   const usedCounts = useMemo(() => expenses.reduce<Record<string, number>>((acc, expense) => {
     acc[expense.category] = (acc[expense.category] ?? 0) + 1;
     return acc;
@@ -28,17 +31,34 @@ export default function CategoriesPage() {
 
   function submitCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return;
-    void addCategory({ name: name.trim(), type, icon, color });
+    const cleanName = name.trim();
+    if (!cleanName) {
+      setCategoryError("Введите название категории.");
+      return;
+    }
+    if ([...expenseCategories, ...incomeCategories].some((item) => item.type === type && item.name.toLocaleLowerCase("ru-RU") === cleanName.toLocaleLowerCase("ru-RU"))) {
+      setCategoryError("Такая категория уже есть.");
+      return;
+    }
+    setCategoryError("");
+    void addCategory({ name: cleanName, type, icon, color });
     setName("");
+    setMessage("Категория добавлена");
+    window.setTimeout(() => setMessage(""), 1800);
   }
 
   function submitBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const limit = Number(budgetAmount.replace(",", "."));
-    if (!budgetCategory || !limit || limit <= 0) return;
+    const limit = Number(budgetAmount.replace(/\s/g, "").replace(",", "."));
+    if (!budgetCategory || !Number.isFinite(limit) || limit <= 0) {
+      setBudgetError("Укажите категорию и лимит больше 0.");
+      return;
+    }
+    setBudgetError("");
     void setCategoryBudget(budgetCategory, limit);
     setBudgetAmount("");
+    setMessage("Лимит сохранён");
+    window.setTimeout(() => setMessage(""), 1800);
   }
 
   function removeCategory(category: FinanceCategory) {
@@ -68,6 +88,7 @@ export default function CategoriesPage() {
           <label><span>Иконка</span><input value={icon} onChange={(event) => setIcon(event.target.value.slice(0, 2))} /></label>
           <label><span>Цвет</span><select value={color} onChange={(event) => setColor(event.target.value)}>{colors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         </div>
+        {categoryError && <small className="validation-error">{categoryError}</small>}
         <button className="save-expense" type="submit"><Plus />Добавить категорию</button>
       </form>
     </section>
@@ -79,6 +100,7 @@ export default function CategoriesPage() {
           <label><span>Категория</span><select value={budgetCategory} onChange={(event) => setBudgetCategory(event.target.value)}>{expenseCategories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>
           <label><span>Лимит</span><div className="inline-money"><input value={budgetAmount} onChange={(event) => setBudgetAmount(event.target.value)} inputMode="decimal" placeholder="8000" /><b>₽</b></div></label>
         </div>
+        {budgetError && <small className="validation-error">{budgetError}</small>}
         <button className="save-expense" type="submit"><Save />Сохранить лимит</button>
       </form>
       <div className="budget-list">{budgets.length ? budgets.map((budget) => <article key={budget.id}><div><strong>{budget.category}</strong><span>{formatMoney(budget.monthlyLimit)} / месяц</span></div><button onClick={() => deleteCategoryBudget(budget.id)}><Trash2 />Удалить</button></article>) : <div className="mini-empty">Лимиты появятся здесь после сохранения.</div>}</div>
@@ -86,6 +108,7 @@ export default function CategoriesPage() {
 
     <CategoryGroup title="Категории расходов" items={expenseCategories} usedCounts={usedCounts} onRemove={removeCategory} onRename={(id, value) => updateCategory(id, { name: value })} />
     <CategoryGroup title="Источники доходов" items={incomeCategories} usedCounts={{}} onRemove={removeCategory} onRename={(id, value) => updateCategory(id, { name: value })} />
+    {message && <div className="app-toast" role="status">✓ {message}</div>}
   </div>;
 }
 

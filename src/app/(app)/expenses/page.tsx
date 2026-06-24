@@ -104,13 +104,18 @@ function EditExpenseModal({ expense, categories, onClose, onSave }: { expense: E
   const [category, setCategory] = useState(expense.category);
   const [description, setDescription] = useState(expense.description);
   const [date, setDate] = useState(expense.date);
+  const [error, setError] = useState("");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount.replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed <= 0 || !category || !date) return;
+    const parsed = Number(amount.replace(/\s/g, "").replace(",", "."));
+    if (!Number.isFinite(parsed) || parsed <= 0 || !category || !date) {
+      setError("Укажите сумму больше 0, категорию и дату.");
+      return;
+    }
+    setError("");
     onSave({ amount: parsed, category, description: description.trim(), date });
   }
 
-  return <div className="modal-backdrop" role="presentation"><section className="expense-modal" role="dialog" aria-modal="true"><div className="modal-head"><div><span>Редактирование</span><h2>Изменить расход</h2></div><button onClick={onClose} aria-label="Закрыть"><X /></button></div><form onSubmit={submit}><label className="amount-field"><span>Сумма</span><div><input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" /><b>₽</b></div></label><div className="form-grid"><label><span>Категория</span><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label><span>Дата</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></div><label><span>Описание</span><input value={description} onChange={(event) => setDescription(event.target.value)} /></label><button className="save-expense" type="submit"><Check />Сохранить</button></form></section></div>;
+  return <div className="modal-backdrop" role="presentation"><section className="expense-modal" role="dialog" aria-modal="true"><div className="modal-head"><div><span>Редактирование</span><h2>Изменить расход</h2></div><button onClick={onClose} aria-label="Закрыть"><X /></button></div><form onSubmit={submit}><label className="amount-field"><span>Сумма</span><div className={error ? "field-error" : ""}><input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" /><b>₽</b></div></label><div className="form-grid"><label><span>Категория</span><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label><span>Дата</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></div><label><span>Описание</span><input value={description} onChange={(event) => setDescription(event.target.value)} /></label>{error && <small className="validation-error">{error}</small>}<button className="save-expense" type="submit"><Check />Сохранить</button></form></section></div>;
 }

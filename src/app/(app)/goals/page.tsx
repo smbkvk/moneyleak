@@ -27,6 +27,7 @@ export default function GoalsPage() {
   const [target, setTarget] = useState("");
   const [current, setCurrent] = useState("0");
   const [deadline, setDeadline] = useState("");
+  const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
   const [contributionGoal, setContributionGoal] = useState<SavingGoal | null>(null);
   const [contributionType, setContributionType] = useState<GoalContributionType>("deposit");
@@ -41,9 +42,13 @@ export default function GoalsPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submittedTitle = title.trim();
-    const submittedTarget = Number(target);
-    const submittedCurrent = Number(current) || 0;
-    if (!submittedTitle || submittedTarget <= 0 || !deadline) return;
+    const submittedTarget = Number(target.replace(/\s/g, "").replace(",", "."));
+    const submittedCurrent = Number(current.replace(/\s/g, "").replace(",", ".")) || 0;
+    if (!submittedTitle || !Number.isFinite(submittedTarget) || submittedTarget <= 0 || submittedCurrent < 0 || !deadline) {
+      setFormError("Укажите название, сумму цели больше 0 и дату.");
+      return;
+    }
+    setFormError("");
     addGoal({ title: submittedTitle, targetAmount: submittedTarget, currentAmount: Math.max(0, Math.min(submittedCurrent, submittedTarget)), deadline });
     setOpen(false);
     setTitle("");
@@ -63,7 +68,7 @@ export default function GoalsPage() {
     <section className="goal-advice"><span className="app-icon lime"><Sparkles /></span><div><span>Ускоритель целей</span><h3>Свободный лимит — {formatMoney(Math.max(0, budget - totalSpentThisMonth))}</h3><p>Эту сумму можно направить на накопления в конце месяца, если не ожидаются обязательные списания.</p></div><Flag /></section>
     {error && <div className="app-sync-banner error">{error}</div>}
     {toast && <div className="app-toast" role="status">✓ {toast}</div>}
-    {open && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}><section className="expense-modal goal-modal" role="dialog" aria-modal="true"><div className="modal-head"><div><span>Новая цель</span><h2>Что хотите накопить?</h2></div><button onClick={() => setOpen(false)}><X /></button></div><form onSubmit={submit}><label><span>Название *</span><input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, новый ноутбук" /></label><div className="form-grid"><label><span>Нужная сумма *</span><input required min="1" type="number" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="180000" /></label><label><span>Уже накоплено</span><input min="0" type="number" value={current} onChange={(event) => setCurrent(event.target.value)} /></label></div><label><span>Желаемый срок *</span><input required type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label><button className="save-expense">Сохранить цель</button><button type="button" className="modal-cancel" onClick={() => setOpen(false)}>Отмена</button></form></section></div>}
+    {open && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}><section className="expense-modal goal-modal" role="dialog" aria-modal="true"><div className="modal-head"><div><span>Новая цель</span><h2>Что хотите накопить?</h2></div><button onClick={() => setOpen(false)}><X /></button></div><form onSubmit={submit}><label><span>Название *</span><input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, новый ноутбук" /></label><div className="form-grid"><label><span>Нужная сумма *</span><input required min="1" inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="180000" /></label><label><span>Уже накоплено</span><input min="0" inputMode="decimal" value={current} onChange={(event) => setCurrent(event.target.value)} /></label></div><label><span>Желаемый срок *</span><input required type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>{formError && <small className="validation-error">{formError}</small>}<button className="save-expense">Сохранить цель</button><button type="button" className="modal-cancel" onClick={() => setOpen(false)}>Отмена</button></form></section></div>}
     {contributionGoal && <ContributionModal goal={contributionGoal} type={contributionType} onClose={() => setContributionGoal(null)} onSubmit={async (amount, description, date) => {
       const created = await addContribution({ goalId: contributionGoal.id, amount, type: contributionType, description, date });
       if (created) {
@@ -107,7 +112,7 @@ function ContributionModal({ goal, type, onClose, onSubmit }: { goal: SavingGoal
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount.replace(",", "."));
+    const parsed = Number(amount.replace(/\s/g, "").replace(",", "."));
     if (!Number.isFinite(parsed) || parsed <= 0 || !date) {
       setError("Укажите сумму больше 0 и дату.");
       return;

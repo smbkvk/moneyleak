@@ -91,7 +91,7 @@ function IncomeModal({ sources, onClose, onSubmit }: { sources: string[]; onClos
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount.replace(",", "."));
+    const parsed = Number(amount.replace(/\s/g, "").replace(",", "."));
     if (!Number.isFinite(parsed) || parsed <= 0 || !source || !date) {
       setError("Укажите сумму, источник и дату.");
       return;

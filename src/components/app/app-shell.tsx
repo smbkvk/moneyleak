@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function submitExpense(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedAmount = Number(amount.replace(",", "."));
+    const parsedAmount = Number(amount.replace(/\s/g, "").replace(",", "."));
     const nextErrors: typeof errors = {};
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) nextErrors.amount = "Введите сумму больше 0";
     if (!category) nextErrors.category = "Выберите категорию";
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function submitIncome(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedAmount = Number(incomeAmount.replace(",", "."));
+    const parsedAmount = Number(incomeAmount.replace(/\s/g, "").replace(",", "."));
     if (!incomeAmount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0 || !incomeSource || !incomeDate) {
       showToast("Укажите сумму, источник и дату");
       return;

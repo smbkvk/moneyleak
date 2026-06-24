@@ -112,7 +112,7 @@ function RecurringModal({ payment, categories, onClose, onSubmit }: { payment: R
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedAmount = Number(amount.replace(",", "."));
+    const parsedAmount = Number(amount.replace(/\s/g, "").replace(",", "."));
     if (!title.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0 || !category || !nextPaymentDate) {
       setError("Укажите название, сумму, категорию и дату.");
       return;
