@@ -741,11 +741,119 @@
   border-color: rgba(255, 107, 107, 0.28);
 }
 
+.action-sheet-backdrop {
+  align-items: end;
+}
+
+.action-sheet {
+  width: min(420px, calc(100% - 24px));
+  margin: 0 auto calc(88px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 12px;
+  background: rgba(15, 21, 18, 0.96);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.46);
+  display: grid;
+  gap: 8px;
+}
+
+.action-sheet button,
+.action-sheet a {
+  min-height: 54px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f6fff8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.action-sheet svg {
+  width: 20px;
+  height: 20px;
+  color: var(--lime);
+}
+
+.quick-line-input {
+  margin-bottom: 14px;
+}
+
+.quick-line-input label,
+.quick-line-input label > div {
+  display: grid;
+  gap: 8px;
+}
+
+.quick-line-input span,
+.quick-entry-message {
+  color: var(--app-muted);
+  font-size: 0.86rem;
+}
+
+.quick-line-input label > div {
+  grid-template-columns: 1fr auto;
+}
+
+.quick-line-input input {
+  min-height: 48px;
+  min-width: 0;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6fff8;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+
+.quick-line-input button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--lime);
+  color: #08100c;
+  padding: 0 14px;
+  font-weight: 900;
+}
+
+.quick-entry-card {
+  display: grid;
+  gap: 10px;
+}
+
+.operation-balance {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 14px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.operation-balance span,
+.operation-balance strong {
+  display: block;
+}
+
+.operation-balance strong {
+  margin-top: 5px;
+  font-size: 1.6rem;
+}
+
+.operation-card.positive b {
+  color: var(--lime);
+}
+
+.operation-card.negative b {
+  color: #ffb5b5;
+}
+
 @media (min-width: 720px) {
   .dashboard-actions,
   .settings-shortcuts,
   .transaction-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .income-hero {

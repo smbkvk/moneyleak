@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight, Crosshair, PiggyBank, Plus, Settings2, Sparkles, Trophy, WalletCards } from "lucide-react";
+import { ArrowRight, Crosshair, ListChecks, PiggyBank, Plus, Settings2, Sparkles, Trophy, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { ExpenseCard, StatCard } from "../../../components/app/cards";
 import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
-import { OPEN_EXPENSE_MODAL_EVENT } from "../../../components/app/app-shell";
+import { OPEN_EXPENSE_MODAL_EVENT, OPEN_INCOME_MODAL_EVENT } from "../../../components/app/app-shell";
 import { challengeProgress } from "../../../lib/challenge-utils";
 import { buildCategoryGradient, formatExpenseDate, formatMoney, MONTHLY_BUDGET } from "../../../lib/expense-analytics";
 import { goalProgress, predictGoal } from "../../../lib/goal-utils";
@@ -51,7 +51,8 @@ export default function DashboardPage() {
 
     <section className="dashboard-actions">
       <button onClick={() => window.dispatchEvent(new Event(OPEN_EXPENSE_MODAL_EVENT))}><Plus />Добавить расход</button>
-      <Link href="/income"><WalletCards />Добавить доход</Link>
+      <button onClick={() => window.dispatchEvent(new Event(OPEN_INCOME_MODAL_EVENT))}><WalletCards />Добавить доход</button>
+      <Link href="/operations"><ListChecks />Все операции</Link>
       <Link href="/goals"><PiggyBank />Добавить цель</Link>
     </section>
 

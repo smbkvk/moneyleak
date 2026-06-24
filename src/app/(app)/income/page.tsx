@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { ExpenseLoadingState } from "../../../components/app/expense-state";
 import { formatExpenseDate, formatMoney } from "../../../lib/expense-analytics";
+import { parseQuickIncome } from "../../../lib/quick-parse";
 import { useCategories } from "../../../store/categories-store";
 import { useIncomes } from "../../../store/incomes-store";
 import type { Income } from "../../../types/income";
@@ -22,7 +23,10 @@ export default function IncomePage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<FilterSource>("Все");
   const [search, setSearch] = useState("");
-  const sources = ["Все", ...incomeCategories.map((item) => item.name)];
+  const [quickIncome, setQuickIncome] = useState("");
+  const [quickMessage, setQuickMessage] = useState("");
+  const sourceNames = incomeCategories.map((item) => item.name);
+  const sources = ["Все", ...sourceNames];
   const filtered = useMemo(() => incomes.filter((income) => {
     const sourceMatch = filter === "Все" || income.source === filter;
     const searchMatch = !search.trim() || income.description.toLocaleLowerCase("ru-RU").includes(search.toLocaleLowerCase("ru-RU")) || income.source.toLocaleLowerCase("ru-RU").includes(search.toLocaleLowerCase("ru-RU"));
@@ -31,10 +35,27 @@ export default function IncomePage() {
 
   if (!ready) return <ExpenseLoadingState />;
 
+  function submitQuickIncome() {
+    const parsed = parseQuickIncome(quickIncome, sourceNames);
+    if (!parsed) {
+      setQuickMessage("Не получилось распознать доход. Начните со суммы, например: 45000 зарплата");
+      return;
+    }
+    void addIncome(parsed);
+    setQuickIncome("");
+    setQuickMessage(`Добавлено: ${formatMoney(parsed.amount)} · ${parsed.source}`);
+  }
+
   return <div className="income-page app-page">
     <section className="income-hero">
-      <div><span>Доход за месяц</span><strong>{formatMoney(totalIncomeThisMonth)}</strong><p>Поступления теперь считаются как реальные операции, а не только как план в профиле.</p></div>
+      <div><span>Доход за месяц</span><strong>{formatMoney(totalIncomeThisMonth)}</strong><p>Поступления считаются как реальные операции, а не только как план в профиле.</p></div>
       <button onClick={() => setModalOpen(true)}><Plus />Добавить доход</button>
+    </section>
+
+    <section className="app-panel quick-entry-card">
+      <div className="app-section-head"><div><span>Быстро</span><h2>Добавить доход строкой</h2></div></div>
+      <div className="quick-line-input"><label><span>Например: 45000 зарплата</span><div><input value={quickIncome} onChange={(event) => setQuickIncome(event.target.value)} placeholder="3000 подработка сайт" /><button type="button" onClick={submitQuickIncome}>Добавить</button></div></label></div>
+      {quickMessage && <p className="quick-entry-message">{quickMessage}</p>}
     </section>
 
     <section className="expense-tools">
@@ -53,7 +74,7 @@ export default function IncomePage() {
         <div className="empty-state compact"><span>0 ₽</span><h3>Ничего не найдено</h3><p>Попробуйте другой источник или поиск.</p></div>}
     </section>
 
-    {modalOpen && <IncomeModal sources={incomeCategories.map((item) => item.name)} onClose={() => setModalOpen(false)} onSubmit={(income) => { void addIncome(income); setModalOpen(false); }} />}
+    {modalOpen && <IncomeModal sources={sourceNames} onClose={() => setModalOpen(false)} onSubmit={(income) => { void addIncome(income); setModalOpen(false); }} />}
   </div>;
 }
 
@@ -71,7 +92,7 @@ function IncomeModal({ sources, onClose, onSubmit }: { sources: string[]; onClos
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = Number(amount.replace(",", "."));
-    if (!parsed || parsed <= 0 || !source || !date) {
+    if (!Number.isFinite(parsed) || parsed <= 0 || !source || !date) {
       setError("Укажите сумму, источник и дату.");
       return;
     }

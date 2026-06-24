@@ -10,6 +10,7 @@ import {
   Sparkles,
   Tags,
   Trophy,
+  ListChecks,
   WalletCards,
 } from "lucide-react";
 import Link from "next/link";
@@ -46,6 +47,7 @@ export function Sidebar() {
           const Icon = item.icon;
           return <Link key={item.href} href={item.href} className={pathname === item.href ? "active" : ""}><Icon /><span>{item.label}</span></Link>;
         })}
+        <Link href="/operations" className={pathname === "/operations" ? "active" : ""}><ListChecks /><span>Операции</span></Link>
         <Link href="/income" className={pathname === "/income" ? "active" : ""}><WalletCards /><span>Доходы</span></Link>
         <Link href="/categories" className={pathname === "/categories" ? "active" : ""}><Tags /><span>Категории</span></Link>
         <Link href="/review" className={pathname === "/review" ? "active" : ""}><Sparkles /><span>Финразбор</span></Link>
