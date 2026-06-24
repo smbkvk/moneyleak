@@ -7,7 +7,8 @@ import { ExpensesProvider } from "../../store/expenses-store";
 import { GoalsProvider } from "../../store/goals-store";
 import { IncomesProvider } from "../../store/incomes-store";
 import { ProfileProvider } from "../../store/profile-store";
+import { RecurringProvider } from "../../store/recurring-store";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  return <AuthProvider><ProfileProvider><CategoriesProvider><ExpensesProvider><IncomesProvider><GoalsProvider><ChallengesProvider>{children}</ChallengesProvider></GoalsProvider></IncomesProvider></ExpensesProvider></CategoriesProvider></ProfileProvider></AuthProvider>;
+  return <AuthProvider><ProfileProvider><CategoriesProvider><ExpensesProvider><IncomesProvider><RecurringProvider><GoalsProvider><ChallengesProvider>{children}</ChallengesProvider></GoalsProvider></RecurringProvider></IncomesProvider></ExpensesProvider></CategoriesProvider></ProfileProvider></AuthProvider>;
 }

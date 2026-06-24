@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Crosshair, ListChecks, PiggyBank, Plus, Settings2, Sparkles, Trophy, WalletCards } from "lucide-react";
+import { ArrowRight, CalendarClock, Crosshair, ListChecks, PiggyBank, Plus, Repeat, Settings2, Sparkles, Trophy, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { ExpenseCard, StatCard } from "../../../components/app/cards";
 import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
@@ -9,11 +9,13 @@ import { challengeProgress } from "../../../lib/challenge-utils";
 import { buildCategoryGradient, formatExpenseDate, formatMoney, MONTHLY_BUDGET } from "../../../lib/expense-analytics";
 import { goalProgress, predictGoal } from "../../../lib/goal-utils";
 import { calculateMonthlyReview } from "../../../lib/monthly-review";
+import { formatRecurringDate } from "../../../lib/recurring-utils";
 import { useChallenges } from "../../../store/challenges-store";
 import { useExpenses } from "../../../store/expenses-store";
 import { useGoals } from "../../../store/goals-store";
 import { useIncomes } from "../../../store/incomes-store";
 import { useProfile } from "../../../store/profile-store";
+import { useRecurringPayments } from "../../../store/recurring-store";
 
 export default function DashboardPage() {
   const expenseData = useExpenses();
@@ -21,9 +23,10 @@ export default function DashboardPage() {
   const { profile, ready: profileReady } = useProfile();
   const { goals, ready: goalsReady } = useGoals();
   const { challenges, ready: challengesReady } = useChallenges();
+  const { upcomingRecurringPayments, monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
   const { expenses, totalSpentThisMonth, recentExpenses, spendingByCategory, detectedLeaks } = expenseData;
   const { totalIncomeThisMonth, recentIncomes } = incomeData;
-  if (!expenseData.ready || !incomeData.ready || !profileReady || !goalsReady || !challengesReady) return <ExpenseLoadingState />;
+  if (!expenseData.ready || !incomeData.ready || !profileReady || !goalsReady || !challengesReady || !recurringReady) return <ExpenseLoadingState />;
 
   const budget = profile?.monthlyBudget ?? MONTHLY_BUDGET;
   const remainingMoney = totalIncomeThisMonth - totalSpentThisMonth;
@@ -32,7 +35,7 @@ export default function DashboardPage() {
   const mainLeak = detectedLeaks[0] ?? null;
   const activeGoal = goals.find((goal) => goal.currentAmount < goal.targetAmount) ?? goals[0] ?? null;
   const activeChallenge = challenges.find((challenge) => challenge.status === "active") ?? null;
-  const monthlyReview = calculateMonthlyReview({ analytics: expenseData, profile, monthlyBudget: budget, goals, challenges, totalIncomeThisMonth });
+  const monthlyReview = calculateMonthlyReview({ analytics: expenseData, profile, monthlyBudget: budget, goals, challenges, totalIncomeThisMonth, monthlyRecurringTotal });
   const biggestInsight = monthlyReview.insights[0];
   const recentOperations = [
     ...recentExpenses.map((expense) => ({ id: `e-${expense.id}`, type: "expense" as const, date: expense.date, createdAt: expense.createdAt, title: expense.description || expense.category, category: expense.category, amount: -expense.amount })),
@@ -54,6 +57,7 @@ export default function DashboardPage() {
       <button onClick={() => window.dispatchEvent(new Event(OPEN_INCOME_MODAL_EVENT))}><WalletCards />Добавить доход</button>
       <Link href="/operations"><ListChecks />Все операции</Link>
       <Link href="/goals"><PiggyBank />Добавить цель</Link>
+      <Link href="/recurring"><Repeat />Регулярный платёж</Link>
     </section>
 
     <section className="stats-grid">
@@ -75,6 +79,7 @@ export default function DashboardPage() {
       <section className="app-panel recent-expenses"><div className="app-section-head"><div><span>Последние операции</span><h2>Расходы и доходы</h2></div><Link href="/expenses">Расходы <ArrowRight /></Link></div>{recentOperations.length ? <div>{recentOperations.map((operation) => operation.type === "expense" ? <ExpenseCard key={operation.id} expense={{ id: operation.id, amount: Math.abs(operation.amount), category: operation.category, description: operation.title, date: operation.date, createdAt: operation.createdAt }} /> : <article key={operation.id} className="app-expense-card income-card"><span className="app-icon lime">+</span><div><strong>{operation.title}</strong><small>{operation.category} · {formatExpenseDate(operation.date)}</small></div><b>+{formatMoney(operation.amount)}</b></article>)}</div> : <div className="mini-empty">Здесь появятся последние операции</div>}</section>
       <div className="dashboard-side-stack">
         <section className="app-panel dashboard-goal"><div className="app-section-head"><div><span>Активная цель</span><h2>{activeGoal?.title ?? "Цель не выбрана"}</h2></div><strong>{activeGoal ? goalProgress(activeGoal) : 0}%</strong></div>{activeGoal ? <><div className="app-progress"><span style={{ width: `${goalProgress(activeGoal)}%` }} /></div><div className="goal-values"><strong>{formatMoney(activeGoal.currentAmount)}</strong><span>из {formatMoney(activeGoal.targetAmount)}</span></div><p>{predictGoal(activeGoal, budget, totalSpentThisMonth)}</p></> : <div className="mini-empty">Добавьте цель и следите за прогрессом</div>}<Link href="/goals">Открыть цели <ArrowRight /></Link></section>
+        <section className="app-panel recurring-preview"><div className="app-section-head"><div><span>Ближайшие списания</span><h2>{formatMoney(monthlyRecurringTotal)}/мес</h2></div><span className="app-icon cyan"><CalendarClock /></span></div>{upcomingRecurringPayments.length ? <div className="recurring-mini-list">{upcomingRecurringPayments.slice(0, 3).map((payment) => <div key={payment.id}><strong>{payment.title}</strong><span>{formatMoney(payment.amount)} · {formatRecurringDate(payment.nextPaymentDate)}</span></div>)}</div> : <div className="mini-empty">Регулярных платежей пока нет</div>}<Link href="/recurring">{upcomingRecurringPayments.length ? "Управлять платежами" : "Добавить регулярный платёж"} <ArrowRight /></Link></section>
         {activeChallenge ? <Link className="challenge-banner" href="/challenges"><span className="app-icon violet"><Trophy /></span><div><small>Активный челлендж</small><strong>{activeChallenge.title}</strong><span>Прогресс: {challengeProgress(activeChallenge)}%</span></div><ArrowRight /></Link> : <Link className="challenge-banner" href="/challenges"><span className="app-icon violet"><Trophy /></span><div><small>Новый шаг</small><strong>Выберите челлендж</strong><span>Начните экономить без давления</span></div><ArrowRight /></Link>}
       </div>
     </div>

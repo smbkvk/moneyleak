@@ -6,9 +6,12 @@ import { LeakCard } from "../../../components/app/cards";
 import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
 import { formatMoney } from "../../../lib/expense-analytics";
 import { useExpenses } from "../../../store/expenses-store";
+import { useRecurringPayments } from "../../../store/recurring-store";
 
 export default function LeaksPage() {
   const { ready, expenses, detectedLeaks } = useExpenses();
+  const { activeRecurringPayments, monthlyRecurringTotal } = useRecurringPayments();
+  const recurringSubscriptions = activeRecurringPayments.filter((payment) => payment.category === "Подписки").reduce((sum, payment) => sum + payment.amount, 0);
   const totalSaving = detectedLeaks.reduce((sum, leak) => sum + leak.saving, 0);
   const totalLeaks = detectedLeaks.reduce((sum, leak) => sum + leak.amount, 0);
   if (!ready) return <ExpenseLoadingState />;
@@ -29,6 +32,8 @@ export default function LeaksPage() {
         <div className="app-section-head"><div><span>Персональный разбор</span><h2>Ваши денежные утечки</h2></div></div>
         {detectedLeaks.length ? <div className="leak-cards-grid">{detectedLeaks.map((leak, index) => <LeakCard key={leak.category} leak={leak} featured={index === 0} />)}</div> : <div className="app-panel positive-leaks-empty"><Sparkles /><h3>Явных утечек пока нет</h3><p>Продолжайте добавлять расходы. Если доставка, такси, кофе, маркетплейсы или подписки выйдут за комфортный уровень, MoneyLeak покажет это здесь.</p><Link href="/expenses">Добавить расходы</Link></div>}
       </section>
+
+      {recurringSubscriptions > 1500 && <section className="app-panel dashboard-leak"><div className="app-section-head"><div><span>Регулярная утечка</span><h2>Подписки</h2></div><Sparkles /></div><strong>{formatMoney(recurringSubscriptions)}<small> планово в месяц</small></strong><p>Регулярные платежи могут тихо съедать бюджет ещё до фактических расходов. Общий активный план: {formatMoney(monthlyRecurringTotal)}.</p><Link href="/recurring">Проверить регулярные платежи</Link></section>}
 
       <section className="privacy-note"><ShieldCheck /><div><strong>Режим хранения зависит от аккаунта</strong><p>Без входа данные остаются в этом браузере. После входа MoneyLeak сохраняет операции в Supabase.</p></div></section>
     </div>

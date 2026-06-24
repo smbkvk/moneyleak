@@ -73,6 +73,19 @@ create table if not exists public.category_budgets (
   created_at timestamp with time zone default now()
 );
 
+create table if not exists public.recurring_payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  amount numeric not null,
+  category text not null,
+  description text,
+  frequency text not null default 'monthly',
+  next_payment_date date not null,
+  is_active boolean default true,
+  created_at timestamp with time zone default now()
+);
+
 alter table public.challenges add column if not exists end_date date;
 alter table public.challenges add column if not exists completed_at timestamp with time zone;
 alter table public.challenges add column if not exists failed_at timestamp with time zone;
@@ -86,6 +99,7 @@ alter table public.challenges enable row level security;
 alter table public.incomes enable row level security;
 alter table public.categories enable row level security;
 alter table public.category_budgets enable row level security;
+alter table public.recurring_payments enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 drop policy if exists "profiles_insert_own" on public.profiles;
@@ -115,6 +129,10 @@ drop policy if exists "category_budgets_select_own" on public.category_budgets;
 drop policy if exists "category_budgets_insert_own" on public.category_budgets;
 drop policy if exists "category_budgets_update_own" on public.category_budgets;
 drop policy if exists "category_budgets_delete_own" on public.category_budgets;
+drop policy if exists "recurring_payments_select_own" on public.recurring_payments;
+drop policy if exists "recurring_payments_insert_own" on public.recurring_payments;
+drop policy if exists "recurring_payments_update_own" on public.recurring_payments;
+drop policy if exists "recurring_payments_delete_own" on public.recurring_payments;
 
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = user_id);
 create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = user_id);
@@ -150,3 +168,8 @@ create policy "category_budgets_select_own" on public.category_budgets for selec
 create policy "category_budgets_insert_own" on public.category_budgets for insert with check (auth.uid() = user_id);
 create policy "category_budgets_update_own" on public.category_budgets for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "category_budgets_delete_own" on public.category_budgets for delete using (auth.uid() = user_id);
+
+create policy "recurring_payments_select_own" on public.recurring_payments for select using (auth.uid() = user_id);
+create policy "recurring_payments_insert_own" on public.recurring_payments for insert with check (auth.uid() = user_id);
+create policy "recurring_payments_update_own" on public.recurring_payments for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "recurring_payments_delete_own" on public.recurring_payments for delete using (auth.uid() = user_id);

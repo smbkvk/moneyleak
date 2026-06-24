@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Flag, Plus, ReceiptText, WalletCards, X } from "lucide-react";
+import { CalendarDays, Flag, Plus, ReceiptText, Repeat, WalletCards, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { useCategories } from "../../store/categories-store";
 import { useExpenses } from "../../store/expenses-store";
 import { useIncomes } from "../../store/incomes-store";
 import { useProfile } from "../../store/profile-store";
+import { useRecurringPayments } from "../../store/recurring-store";
 import { BottomNav, Sidebar } from "./app-navigation";
 
 export const OPEN_EXPENSE_MODAL_EVENT = "moneyleak:open-expense-modal";
@@ -22,6 +23,7 @@ const titles: Record<string, { title: string; eyebrow: string }> = {
   "/expenses": { title: "Расходы", eyebrow: "Все траты в одном месте" },
   "/income": { title: "Доходы", eyebrow: "Поступления и источники денег" },
   "/operations": { title: "Операции", eyebrow: "Доходы и расходы в одной ленте" },
+  "/recurring": { title: "Регулярные платежи", eyebrow: "Подписки и будущие списания" },
   "/analytics": { title: "Аналитика", eyebrow: "Понятно о ваших привычках" },
   "/leaks": { title: "Денежные утечки", eyebrow: "Здесь можно сохранить больше" },
   "/goals": { title: "Цели", eyebrow: "Прогресс, который мотивирует" },
@@ -42,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { addExpense, ready, syncing, error: expenseError } = useExpenses();
   const { expenseCategories, incomeCategories, syncing: categoriesSyncing, error: categoriesError } = useCategories();
   const { addIncome, syncing: incomesSyncing, error: incomesError } = useIncomes();
+  const { syncing: recurringSyncing, error: recurringError } = useRecurringPayments();
   const { profile } = useProfile();
   const { email, user, configured, ready: authReady, signOut } = useAuth();
   const expenseNames = useMemo(() => expenseCategories.map((item) => item.name), [expenseCategories]);
@@ -151,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const modeText = user && configured ? "Данные сохраняются в аккаунт." : "Вы в демо-режиме. Войдите, чтобы сохранить данные в аккаунте.";
-  const syncError = expenseError || incomesError || categoriesError;
+  const syncError = expenseError || incomesError || categoriesError || recurringError;
 
   return (
     <div className="app-experience">
@@ -166,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <div className={`app-mode-banner ${user && configured ? "connected" : ""}`}><span>{modeText}</span>{!user && <Link href="/auth/login">Войти</Link>}</div>
-        {(syncing || incomesSyncing || categoriesSyncing) && <div className="app-sync-banner">Сохраняем изменения...</div>}
+        {(syncing || incomesSyncing || categoriesSyncing || recurringSyncing) && <div className="app-sync-banner">Сохраняем изменения...</div>}
         {syncError && <div className="app-sync-banner error">{syncError}</div>}
         <div className="app-content">{children}</div>
       </div>
@@ -179,6 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <section className="action-sheet" role="dialog" aria-modal="true" aria-label="Быстрое добавление">
             <button onClick={() => { setActionSheetOpen(false); setExpenseModalOpen(true); }}><ReceiptText />Добавить расход</button>
             <button onClick={() => { setActionSheetOpen(false); setIncomeModalOpen(true); }}><WalletCards />Добавить доход</button>
+            <Link href="/recurring" onClick={() => setActionSheetOpen(false)}><Repeat />Регулярный платёж</Link>
             <Link href="/goals" onClick={() => setActionSheetOpen(false)}><Flag />Добавить цель</Link>
           </section>
         </div>

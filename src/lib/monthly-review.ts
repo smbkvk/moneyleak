@@ -25,11 +25,12 @@ export function calculateFinancialHealthScore(params: {
   monthlyBudget: number;
   leakCount: number;
   categoryBudgetOverages: number;
+  monthlyRecurringTotal: number;
   hasActiveGoal: boolean;
   completedChallenges: number;
   failedChallenges: number;
 }): FinancialHealthScore {
-  const { totalSpent, totalIncome, monthlyBudget, leakCount, categoryBudgetOverages, hasActiveGoal, completedChallenges, failedChallenges } = params;
+  const { totalSpent, totalIncome, monthlyBudget, leakCount, categoryBudgetOverages, monthlyRecurringTotal, hasActiveGoal, completedChallenges, failedChallenges } = params;
   const budgetUsage = monthlyBudget > 0 ? totalSpent / monthlyBudget : 0;
   const incomeUsage = totalIncome > 0 ? totalSpent / totalIncome : 0;
   let score = 100;
@@ -40,6 +41,7 @@ export function calculateFinancialHealthScore(params: {
   else if (budgetUsage > 0.8) score -= 12;
   score -= leakCount * 8;
   score -= categoryBudgetOverages * 8;
+  if (monthlyRecurringTotal > Math.max(totalIncome, monthlyBudget) * 0.15) score -= 10;
   score -= failedChallenges * 5;
   if (hasActiveGoal) score += 8;
   if (completedChallenges > 0) score += Math.min(10, completedChallenges * 4);
@@ -62,10 +64,11 @@ export function generateInsights(params: {
   monthlyBudget: number;
   totalIncomeThisMonth: number;
   categoryBudgets: CategoryBudget[];
+  monthlyRecurringTotal: number;
   goals: SavingGoal[];
   challenges: MoneyChallenge[];
 }): FinancialInsight[] {
-  const { analytics, monthlyBudget, totalIncomeThisMonth, categoryBudgets, goals, challenges } = params;
+  const { analytics, monthlyBudget, totalIncomeThisMonth, categoryBudgets, monthlyRecurringTotal, goals, challenges } = params;
   const insights: FinancialInsight[] = [];
   const taxi = categoryAmount(analytics, CATEGORY_TAXI);
   const coffee = categoryAmount(analytics, CATEGORY_COFFEE);
@@ -78,6 +81,13 @@ export function generateInsights(params: {
   }
   if (totalIncomeThisMonth > 0 && !goals.length) {
     insights.push({ title: "Доходы уже учитываются", description: "Добавьте цель, чтобы часть денег не растворялась в расходах.", severity: "warning" });
+  }
+  if (monthlyRecurringTotal > 0) {
+    insights.push({
+      title: "Регулярные платежи уже занимают часть бюджета",
+      description: `Регулярные платежи занимают ${formatMoney(monthlyRecurringTotal)} в месяц. Проверьте, все ли подписки действительно нужны.`,
+      severity: monthlyRecurringTotal > Math.max(totalIncomeThisMonth, monthlyBudget) * 0.15 ? "warning" : "neutral",
+    });
   }
   if (analytics.topCategory?.category === CATEGORY_DELIVERY) {
     insights.push({ title: "Доставка забрала первое место", description: "Доставка — главная статья расходов. Возможно, именно она сильнее всего мешает накоплениям.", severity: "warning", category: CATEGORY_DELIVERY });
@@ -113,6 +123,7 @@ export function generateRecommendations(params: { analytics: ExpenseAnalytics; m
   const remainingBudget = monthlyBudget - analytics.totalSpentThisMonth;
   if (analytics.detectedLeaks.some((leak) => leak.category === CATEGORY_DELIVERY)) recommendations.push({ title: "Запустить челлендж 7 дней без доставки", description: "Это быстрый способ проверить, сколько денег уходит на готовую еду.", expectedEffect: "Можно сохранить до 30% расходов на доставку.", href: "/challenges" });
   if (categoryAmount(analytics, CATEGORY_SUBSCRIPTIONS) > 1500) recommendations.push({ title: "Проверить активные подписки", description: "Отмените сервисы, которыми давно не пользуетесь.", expectedEffect: "Регулярные списания станут меньше.", href: "/leaks" });
+  recommendations.push({ title: "Проверить регулярные платежи", description: "Посмотрите подписки и обязательные списания до того, как они ударят по бюджету.", expectedEffect: "Проще заранее увидеть скрытые утечки.", href: "/recurring" });
   if (remainingBudget > 0 && goals.length > 0) recommendations.push({ title: "Отложить остаток лимита в цель", description: "Даже часть свободной суммы ускорит накопление.", expectedEffect: `Можно приблизить цель на ${formatMoney(Math.round(remainingBudget * 0.2))}.`, href: "/goals" });
   if (!goals.length) recommendations.push({ title: "Добавить цель накопления", description: "С целью легче понять, какие расходы действительно мешают.", expectedEffect: "MoneyLeak покажет влияние трат на срок накопления.", href: "/goals" });
   if (!recommendations.length) recommendations.push({ title: "Продолжать вести операции", description: "У вас спокойная картина месяца. Главное — не терять видимость.", expectedEffect: "Через пару недель разбор станет точнее.", href: "/expenses" });
@@ -154,8 +165,9 @@ export function calculateMonthlyReview(params: {
   goals: SavingGoal[];
   challenges: MoneyChallenge[];
   categoryBudgets?: CategoryBudget[];
+  monthlyRecurringTotal?: number;
 }): MonthlyReview {
-  const { analytics, monthlyBudget, goals, challenges, totalIncomeThisMonth = 0, categoryBudgets = [] } = params;
+  const { analytics, monthlyBudget, goals, challenges, totalIncomeThisMonth = 0, categoryBudgets = [], monthlyRecurringTotal = 0 } = params;
   const remainingBudget = monthlyBudget - analytics.totalSpentThisMonth;
   const remainingMoney = totalIncomeThisMonth - analytics.totalSpentThisMonth;
   const budgetUsagePercent = monthlyBudget > 0 ? Math.round((analytics.totalSpentThisMonth / monthlyBudget) * 100) : 0;
@@ -167,6 +179,7 @@ export function calculateMonthlyReview(params: {
     monthlyBudget,
     leakCount: analytics.detectedLeaks.length,
     categoryBudgetOverages: overages,
+    monthlyRecurringTotal,
     hasActiveGoal: goals.some((goal) => goal.currentAmount < goal.targetAmount),
     completedChallenges: challenges.filter((challenge) => challenge.status === "completed").length,
     failedChallenges: challenges.filter((challenge) => challenge.status === "failed").length,
@@ -183,7 +196,7 @@ export function calculateMonthlyReview(params: {
     potentialSavings,
     biggestLeakName: analytics.detectedLeaks[0]?.category ?? "нет явной утечки",
     healthScore,
-    insights: generateInsights({ analytics, monthlyBudget, totalIncomeThisMonth, categoryBudgets, goals, challenges }),
+    insights: generateInsights({ analytics, monthlyBudget, totalIncomeThisMonth, categoryBudgets, monthlyRecurringTotal, goals, challenges }),
     recommendations: generateRecommendations({ analytics, monthlyBudget, goals }),
     goalImpact: calculateGoalImpact(goals, monthlyBudget, analytics.totalSpentThisMonth, potentialSavings),
     sharePhrase: pickSharePhrase(analytics, budgetUsagePercent),

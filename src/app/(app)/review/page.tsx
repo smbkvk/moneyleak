@@ -12,6 +12,7 @@ import { useExpenses } from "../../../store/expenses-store";
 import { useGoals } from "../../../store/goals-store";
 import { useIncomes } from "../../../store/incomes-store";
 import { useProfile } from "../../../store/profile-store";
+import { useRecurringPayments } from "../../../store/recurring-store";
 import type { FinancialInsight } from "../../../types/review";
 
 const severityLabel: Record<FinancialInsight["severity"], string> = {
@@ -29,6 +30,7 @@ export default function ReviewPage() {
   const expenseData = useExpenses();
   const { totalIncomeThisMonth, ready: incomesReady } = useIncomes();
   const { budgets } = useCategories();
+  const { monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
   const { profile, ready: profileReady } = useProfile();
   const { goals, ready: goalsReady } = useGoals();
   const { challenges, ready: challengesReady } = useChallenges();
@@ -42,9 +44,10 @@ export default function ReviewPage() {
     goals,
     challenges,
     categoryBudgets: budgets,
-  }), [budgets, challenges, expenseData, goals, profile, budget, totalIncomeThisMonth]);
+    monthlyRecurringTotal,
+  }), [budgets, challenges, expenseData, goals, monthlyRecurringTotal, profile, budget, totalIncomeThisMonth]);
 
-  if (!expenseData.ready || !incomesReady || !profileReady || !goalsReady || !challengesReady) return <ExpenseLoadingState />;
+  if (!expenseData.ready || !incomesReady || !profileReady || !goalsReady || !challengesReady || !recurringReady) return <ExpenseLoadingState />;
 
   async function copyReport() {
     try {
@@ -73,6 +76,7 @@ export default function ReviewPage() {
           <article><span>Остаток лимита</span><strong className={review.remainingBudget < 0 ? "danger-text" : ""}>{formatMoney(review.remainingBudget)}</strong></article>
           <article><span>Бюджет использован</span><strong>{Math.min(999, review.budgetUsagePercent)}%</strong></article>
           <article><span>Потенциальная экономия</span><strong className="lime-text">{formatMoney(review.potentialSavings)}</strong></article>
+          <article><span>Регулярные платежи</span><strong>{formatMoney(monthlyRecurringTotal)}</strong></article>
         </div>
       </section>
 

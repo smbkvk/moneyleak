@@ -1,4 +1,5 @@
 import type { ChallengeStatus, MainFinancialGoal } from "./user-data";
+import type { RecurringFrequency } from "./recurring";
 
 export type ProfileRow = {
   id: string;
@@ -48,6 +49,19 @@ export type CategoryBudgetRow = {
   user_id: string;
   category: string;
   monthly_limit: number;
+  created_at: string;
+};
+
+export type RecurringPaymentRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  amount: number;
+  category: string;
+  description: string | null;
+  frequency: RecurringFrequency | string;
+  next_payment_date: string;
+  is_active: boolean | null;
   created_at: string;
 };
 

@@ -5,9 +5,12 @@ import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app
 import { buildCategoryGradient, formatMoney } from "../../../lib/expense-analytics";
 import { useCategories } from "../../../store/categories-store";
 import { useExpenses } from "../../../store/expenses-store";
+import { useRecurringPayments } from "../../../store/recurring-store";
+import { formatRecurringDate } from "../../../lib/recurring-utils";
 
 export default function AnalyticsPage() {
   const { budgets } = useCategories();
+  const { upcomingRecurringPayments, monthlyRecurringTotal } = useRecurringPayments();
   const { ready, expenses, totalSpentThisMonth, spendingByCategory, topCategory, dailySpendingTrend, weekendAverage, weekdayAverage } = useExpenses();
   const maxDaily = Math.max(...dailySpendingTrend.map((day) => day.amount), 1);
   const coffee = spendingByCategory.find((item) => item.category === "Кофе")?.amount ?? 0;
@@ -54,6 +57,12 @@ export default function AnalyticsPage() {
           const warning = !danger && spent > budget.monthlyLimit * 0.8;
           return <article key={budget.id} className={danger ? "danger" : warning ? "warning" : ""}><div><strong>{budget.category}</strong><span>{formatMoney(spent)} из {formatMoney(budget.monthlyLimit)}</span></div><div className="app-progress"><span style={{ width: `${Math.min(100, percent)}%` }} /></div><small>{danger ? `Превышен на ${formatMoney(spent - budget.monthlyLimit)}` : warning ? "Лимит почти исчерпан" : "В пределах лимита"}</small></article>;
         })}</div> : <div className="mini-empty">Лимиты можно добавить на странице категорий.</div>}
+      </section>
+
+      <section className="app-panel recurring-analytics-panel">
+        <div className="app-section-head"><div><span>Плановые списания</span><h2>{formatMoney(monthlyRecurringTotal)}/мес</h2></div></div>
+        <p className="review-panel-text">Регулярные платежи — это плановые списания. Они попадут в расходы после добавления списания.</p>
+        {upcomingRecurringPayments.length ? <div className="recurring-mini-list">{upcomingRecurringPayments.slice(0, 4).map((payment) => <div key={payment.id}><strong>{payment.title}</strong><span>{formatMoney(payment.amount)} · {formatRecurringDate(payment.nextPaymentDate)}</span></div>)}</div> : <div className="mini-empty">Плановых списаний пока нет.</div>}
       </section>
 
       <section className="insights-section"><div className="app-section-head"><div><span>Что заметил MoneyLeak</span><h2>Простые выводы</h2></div></div>{insights.length ? <div className="insights-grid">{insights.map((insight) => { const Icon = insight.icon; return <article key={insight.title}><span className={`app-icon ${insight.tone}`}><Icon /></span><div><strong>{insight.title}</strong><p>{insight.text}</p></div></article>; })}</div> : <div className="app-panel positive-empty"><strong>Пока всё спокойно</strong><p>Добавьте больше расходов — выводы станут точнее и полезнее.</p></div>}</section>

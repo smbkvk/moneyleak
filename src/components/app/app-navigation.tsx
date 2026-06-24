@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutDashboard,
   ReceiptText,
+  Repeat,
   Settings,
   Sparkles,
   Tags,
@@ -49,6 +50,7 @@ export function Sidebar() {
         })}
         <Link href="/operations" className={pathname === "/operations" ? "active" : ""}><ListChecks /><span>Операции</span></Link>
         <Link href="/income" className={pathname === "/income" ? "active" : ""}><WalletCards /><span>Доходы</span></Link>
+        <Link href="/recurring" className={pathname === "/recurring" ? "active" : ""}><Repeat /><span>Регулярные</span></Link>
         <Link href="/categories" className={pathname === "/categories" ? "active" : ""}><Tags /><span>Категории</span></Link>
         <Link href="/review" className={pathname === "/review" ? "active" : ""}><Sparkles /><span>Финразбор</span></Link>
         <Link href="/challenges" className={pathname === "/challenges" ? "active" : ""}><Trophy /><span>Челленджи</span><i>5</i></Link>

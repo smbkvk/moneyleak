@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Database, RotateCcw, Save, Tags, UploadCloud, WalletCards, X } from "lucide-react";
+import { Check, Database, Repeat, RotateCcw, Save, Tags, UploadCloud, WalletCards, X } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ExpenseLoadingState } from "../../../components/app/expense-state";
@@ -133,8 +133,15 @@ export default function SettingsPage() {
 
       <section className="settings-shortcuts">
         <Link href="/income"><WalletCards />Управлять доходами</Link>
+        <Link href="/recurring"><Repeat />Регулярные платежи</Link>
         <Link href="/categories"><Tags />Управлять категориями</Link>
         <Link href="/categories"><Tags />Управлять лимитами</Link>
+      </section>
+
+      <section className="settings-notice">
+        <span>Будущие списания</span>
+        <p>Добавьте подписки и обязательные платежи, чтобы MoneyLeak заранее учитывал будущие списания.</p>
+        <Link href="/recurring">Открыть регулярные платежи</Link>
       </section>
 
       <section className="app-panel settings-data-panel">

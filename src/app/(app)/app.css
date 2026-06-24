@@ -849,6 +849,106 @@
   color: #ffb5b5;
 }
 
+.recurring-list,
+.recurring-mini-list {
+  display: grid;
+  gap: 10px;
+}
+
+.recurring-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 15px;
+  display: grid;
+  gap: 12px;
+}
+
+.recurring-card.inactive {
+  opacity: 0.58;
+}
+
+.recurring-card-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.recurring-card-head strong,
+.recurring-card-head small,
+.recurring-meta span,
+.recurring-mini-list strong,
+.recurring-mini-list span {
+  display: block;
+}
+
+.recurring-card-head small,
+.recurring-card p,
+.recurring-meta,
+.recurring-mini-list span {
+  color: var(--app-muted);
+}
+
+.recurring-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+}
+
+.recurring-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.recurring-actions button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f6fff8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.recurring-actions button:first-child {
+  background: var(--lime);
+  color: #08100c;
+}
+
+.recurring-actions button.danger {
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffb5b5;
+}
+
+.recurring-actions button:disabled {
+  opacity: 0.45;
+}
+
+.recurring-mini-list div {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.checkbox-line {
+  display: flex !important;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px !important;
+}
+
+.checkbox-line input {
+  width: 18px;
+  height: 18px;
+}
+
 @media (min-width: 720px) {
   .dashboard-actions,
   .settings-shortcuts,
@@ -859,5 +959,9 @@
   .income-hero {
     grid-template-columns: 1fr auto;
     align-items: center;
+  }
+
+  .recurring-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
