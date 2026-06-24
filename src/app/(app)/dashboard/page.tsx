@@ -10,6 +10,8 @@ import { buildCategoryGradient, formatExpenseDate, formatMoney, MONTHLY_BUDGET }
 import { goalProgress, predictGoal } from "../../../lib/goal-utils";
 import { calculateMonthlyReview } from "../../../lib/monthly-review";
 import { formatRecurringDate } from "../../../lib/recurring-utils";
+import { calculateSafeToSaveAmount } from "../../../lib/safe-to-save";
+import { useCategories } from "../../../store/categories-store";
 import { useChallenges } from "../../../store/challenges-store";
 import { useExpenses } from "../../../store/expenses-store";
 import { useGoals } from "../../../store/goals-store";
@@ -23,7 +25,8 @@ export default function DashboardPage() {
   const { profile, ready: profileReady } = useProfile();
   const { goals, ready: goalsReady } = useGoals();
   const { challenges, ready: challengesReady } = useChallenges();
-  const { upcomingRecurringPayments, monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
+  const { budgets } = useCategories();
+  const { activeRecurringPayments, upcomingRecurringPayments, monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
   const { expenses, totalSpentThisMonth, recentExpenses, spendingByCategory, detectedLeaks } = expenseData;
   const { totalIncomeThisMonth, recentIncomes } = incomeData;
   if (!expenseData.ready || !incomeData.ready || !profileReady || !goalsReady || !challengesReady || !recurringReady) return <ExpenseLoadingState />;
@@ -36,6 +39,7 @@ export default function DashboardPage() {
   const activeGoal = goals.find((goal) => goal.currentAmount < goal.targetAmount) ?? goals[0] ?? null;
   const activeChallenge = challenges.find((challenge) => challenge.status === "active") ?? null;
   const monthlyReview = calculateMonthlyReview({ analytics: expenseData, profile, monthlyBudget: budget, goals, challenges, totalIncomeThisMonth, monthlyRecurringTotal });
+  const safeToSave = calculateSafeToSaveAmount({ totalIncomeThisMonth, totalSpentThisMonth, monthlyBudget: budget, activeRecurringPayments, categoryBudgets: budgets });
   const biggestInsight = monthlyReview.insights[0];
   const recentOperations = [
     ...recentExpenses.map((expense) => ({ id: `e-${expense.id}`, type: "expense" as const, date: expense.date, createdAt: expense.createdAt, title: expense.description || expense.category, category: expense.category, amount: -expense.amount })),
@@ -73,6 +77,7 @@ export default function DashboardPage() {
     </div>
 
     <section className={`recommendation-card ${budgetPercent >= 80 ? "warning" : ""}`}><span className="app-icon violet"><Sparkles /></span><div><small>Рекомендация</small><strong>{recommendation}</strong></div>{mainLeak?.category === "Доставка" && <Link href="/challenges">Открыть челлендж <ArrowRight /></Link>}</section>
+    <section className="recommendation-card safe-save-card"><span className="app-icon lime"><PiggyBank /></span><div><small>Можно отложить</small><strong>{safeToSave.message}</strong><p>Учли доходы, расходы, месячный лимит и ближайшие регулярные списания.</p></div><Link href="/goals">{goals.length ? "Отложить в цель" : "Добавить цель"} <ArrowRight /></Link></section>
     <section className="review-preview-card"><span className="app-icon lime"><Sparkles /></span><div><small>Финансовый разбор месяца</small><strong>{monthlyReview.healthScore.value}/100 · {monthlyReview.healthScore.status}</strong><p>{biggestInsight?.description ?? "Добавьте доходы и расходы, чтобы получить первый персональный вывод."}</p></div><Link href="/review">Открыть разбор <ArrowRight /></Link></section>
 
     <div className="dashboard-lower-grid">

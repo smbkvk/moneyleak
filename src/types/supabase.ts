@@ -1,5 +1,6 @@
 import type { ChallengeStatus, MainFinancialGoal } from "./user-data";
 import type { RecurringFrequency } from "./recurring";
+import type { GoalContributionType } from "./goal-contribution";
 
 export type ProfileRow = {
   id: string;
@@ -72,6 +73,17 @@ export type GoalRow = {
   target_amount: number;
   current_amount: number | null;
   deadline: string | null;
+  created_at: string;
+};
+
+export type GoalContributionRow = {
+  id: string;
+  user_id: string;
+  goal_id: string;
+  amount: number;
+  type: GoalContributionType | string;
+  description: string | null;
+  date: string;
   created_at: string;
 };
 

@@ -86,6 +86,17 @@ create table if not exists public.recurring_payments (
   created_at timestamp with time zone default now()
 );
 
+create table if not exists public.goal_contributions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  goal_id uuid not null references public.goals(id) on delete cascade,
+  amount numeric not null,
+  type text not null default 'deposit',
+  description text,
+  date date not null,
+  created_at timestamp with time zone default now()
+);
+
 alter table public.challenges add column if not exists end_date date;
 alter table public.challenges add column if not exists completed_at timestamp with time zone;
 alter table public.challenges add column if not exists failed_at timestamp with time zone;
@@ -100,6 +111,7 @@ alter table public.incomes enable row level security;
 alter table public.categories enable row level security;
 alter table public.category_budgets enable row level security;
 alter table public.recurring_payments enable row level security;
+alter table public.goal_contributions enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 drop policy if exists "profiles_insert_own" on public.profiles;
@@ -133,6 +145,10 @@ drop policy if exists "recurring_payments_select_own" on public.recurring_paymen
 drop policy if exists "recurring_payments_insert_own" on public.recurring_payments;
 drop policy if exists "recurring_payments_update_own" on public.recurring_payments;
 drop policy if exists "recurring_payments_delete_own" on public.recurring_payments;
+drop policy if exists "goal_contributions_select_own" on public.goal_contributions;
+drop policy if exists "goal_contributions_insert_own" on public.goal_contributions;
+drop policy if exists "goal_contributions_update_own" on public.goal_contributions;
+drop policy if exists "goal_contributions_delete_own" on public.goal_contributions;
 
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = user_id);
 create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = user_id);
@@ -173,3 +189,8 @@ create policy "recurring_payments_select_own" on public.recurring_payments for s
 create policy "recurring_payments_insert_own" on public.recurring_payments for insert with check (auth.uid() = user_id);
 create policy "recurring_payments_update_own" on public.recurring_payments for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "recurring_payments_delete_own" on public.recurring_payments for delete using (auth.uid() = user_id);
+
+create policy "goal_contributions_select_own" on public.goal_contributions for select using (auth.uid() = user_id);
+create policy "goal_contributions_insert_own" on public.goal_contributions for insert with check (auth.uid() = user_id);
+create policy "goal_contributions_update_own" on public.goal_contributions for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "goal_contributions_delete_own" on public.goal_contributions for delete using (auth.uid() = user_id);

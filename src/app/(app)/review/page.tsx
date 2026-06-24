@@ -6,6 +6,7 @@ import { type CSSProperties, useMemo, useState } from "react";
 import { EmptyExpensesState, ExpenseLoadingState } from "../../../components/app/expense-state";
 import { buildCategoryGradient, formatMoney, MONTHLY_BUDGET } from "../../../lib/expense-analytics";
 import { calculateMonthlyReview } from "../../../lib/monthly-review";
+import { calculateSafeToSaveAmount } from "../../../lib/safe-to-save";
 import { useCategories } from "../../../store/categories-store";
 import { useChallenges } from "../../../store/challenges-store";
 import { useExpenses } from "../../../store/expenses-store";
@@ -30,7 +31,7 @@ export default function ReviewPage() {
   const expenseData = useExpenses();
   const { totalIncomeThisMonth, ready: incomesReady } = useIncomes();
   const { budgets } = useCategories();
-  const { monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
+  const { activeRecurringPayments, monthlyRecurringTotal, ready: recurringReady } = useRecurringPayments();
   const { profile, ready: profileReady } = useProfile();
   const { goals, ready: goalsReady } = useGoals();
   const { challenges, ready: challengesReady } = useChallenges();
@@ -46,6 +47,13 @@ export default function ReviewPage() {
     categoryBudgets: budgets,
     monthlyRecurringTotal,
   }), [budgets, challenges, expenseData, goals, monthlyRecurringTotal, profile, budget, totalIncomeThisMonth]);
+  const safeToSave = useMemo(() => calculateSafeToSaveAmount({
+    totalIncomeThisMonth,
+    totalSpentThisMonth: expenseData.totalSpentThisMonth,
+    monthlyBudget: budget,
+    activeRecurringPayments,
+    categoryBudgets: budgets,
+  }), [activeRecurringPayments, budget, budgets, expenseData.totalSpentThisMonth, totalIncomeThisMonth]);
 
   if (!expenseData.ready || !incomesReady || !profileReady || !goalsReady || !challengesReady || !recurringReady) return <ExpenseLoadingState />;
 
@@ -81,6 +89,12 @@ export default function ReviewPage() {
       </section>
 
       <section className="review-health-card"><div className="health-ring" style={{ "--score": `${review.healthScore.value}%` } as CSSProperties}><div><strong>{review.healthScore.value}</strong><span>/100</span></div></div><div><span>Финансовое здоровье</span><h2>{review.healthScore.status}</h2><p>{review.healthScore.explanation}</p><div className="review-progress"><span style={{ width: `${review.healthScore.value}%` }} /></div></div></section>
+
+      <section className="review-goal-impact">
+        <span className="app-icon lime"><Flag /></span>
+        <div><small>Сколько можно отложить</small><h2>{safeToSave.recommendedAmount > 0 ? formatMoney(safeToSave.recommendedAmount) : "Пока лучше не откладывать"}</h2><p>{safeToSave.message}</p><p>Расчёт: свободные деньги и остаток лимита минус ближайшие регулярные списания на 14 дней ({formatMoney(safeToSave.upcomingRecurringTotal)}).</p></div>
+        <Link href="/goals">Цели <ArrowRight /></Link>
+      </section>
 
       <section className="review-two-column">
         <div className="app-panel"><div className="app-section-head"><div><span>Структура</span><h2>Куда ушли деньги</h2></div></div><div className="category-visual review-category-visual"><div className="donut-chart" style={{ background: buildCategoryGradient(expenseData.spendingByCategory) }}><div><strong>{formatMoney(expenseData.totalSpentThisMonth)}</strong><span>всего</span></div></div><div className="category-list">{expenseData.spendingByCategory.slice(0, 5).map((item) => <div key={item.category}><i style={{ background: item.color }} /><span>{item.category}</span><b>{item.percent}%</b></div>)}</div></div></div>

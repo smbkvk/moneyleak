@@ -12,11 +12,14 @@ import { incomesRepository, readLocalIncomes } from "../../../features/incomes/i
 import { profileRepository } from "../../../features/profile/profileRepository";
 import { getSupabaseClient } from "../../../lib/supabase/client";
 import { useAuth } from "../../../store/auth-store";
+import { useCategories } from "../../../store/categories-store";
 import { useChallenges } from "../../../store/challenges-store";
 import { useExpenses } from "../../../store/expenses-store";
+import { useGoalContributions } from "../../../store/goal-contributions-store";
 import { useGoals } from "../../../store/goals-store";
 import { useIncomes } from "../../../store/incomes-store";
 import { useProfile } from "../../../store/profile-store";
+import { useRecurringPayments } from "../../../store/recurring-store";
 import { financialGoalOptions, type MainFinancialGoal } from "../../../types/user-data";
 
 const defaultGoal = financialGoalOptions[4];
@@ -26,8 +29,11 @@ export default function SettingsPage() {
   const { user, configured } = useAuth();
   const { expenses, clearExpenses } = useExpenses();
   const { incomes, clearIncomes } = useIncomes();
-  const { clearGoals } = useGoals();
-  const { resetChallenges } = useChallenges();
+  const { goals, clearGoals } = useGoals();
+  const { contributions: goalContributions, clearContributions } = useGoalContributions();
+  const { challenges, resetChallenges } = useChallenges();
+  const { categories, budgets } = useCategories();
+  const { recurringPayments } = useRecurringPayments();
   const [name, setName] = useState("");
   const [income, setIncome] = useState("");
   const [budget, setBudget] = useState("80000");
@@ -106,6 +112,7 @@ export default function SettingsPage() {
       clearExpenses();
       clearIncomes();
       clearGoals();
+      clearContributions();
       resetChallenges();
       clearProfile();
     }
@@ -114,6 +121,57 @@ export default function SettingsPage() {
   }
 
   const storageMode = user && configured ? "Аккаунт подключён" : "Демо-режим";
+
+  function downloadFile(filename: string, content: string, type: string) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function csvCell(value: unknown) {
+    const text = String(value ?? "");
+    return `"${text.replaceAll('"', '""')}"`;
+  }
+
+  function exportExpensesCsv() {
+    const rows = [["Дата", "Сумма", "Категория", "Описание", "Создано"], ...expenses.map((expense) => [expense.date, expense.amount, expense.category, expense.description, expense.createdAt])];
+    downloadFile("moneyleak-expenses.csv", rows.map((row) => row.map(csvCell).join(",")).join("\n"), "text/csv;charset=utf-8");
+  }
+
+  function exportIncomesCsv() {
+    const rows = [["Дата", "Сумма", "Источник", "Описание", "Создано"], ...incomes.map((incomeItem) => [incomeItem.date, incomeItem.amount, incomeItem.source, incomeItem.description, incomeItem.createdAt])];
+    downloadFile("moneyleak-incomes.csv", rows.map((row) => row.map(csvCell).join(",")).join("\n"), "text/csv;charset=utf-8");
+  }
+
+  function exportOperationsCsv() {
+    const operations = [
+      ...expenses.map((expense) => ["Расход", expense.date, -expense.amount, expense.category, expense.description, expense.createdAt]),
+      ...incomes.map((incomeItem) => ["Доход", incomeItem.date, incomeItem.amount, incomeItem.source, incomeItem.description, incomeItem.createdAt]),
+    ].sort((a, b) => String(b[1]).localeCompare(String(a[1])) || String(b[5]).localeCompare(String(a[5])));
+    const rows = [["Тип", "Дата", "Сумма", "Категория/источник", "Описание", "Создано"], ...operations];
+    downloadFile("moneyleak-operations.csv", rows.map((row) => row.map(csvCell).join(",")).join("\n"), "text/csv;charset=utf-8");
+  }
+
+  function exportBackupJson() {
+    downloadFile("moneyleak-backup.json", JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      profile,
+      expenses,
+      incomes,
+      goals,
+      goalContributions,
+      challenges,
+      categories,
+      categoryBudgets: budgets,
+      recurringPayments,
+    }, null, 2), "application/json;charset=utf-8");
+  }
 
   return (
     <div className="settings-page app-page">
@@ -142,6 +200,17 @@ export default function SettingsPage() {
         <span>Будущие списания</span>
         <p>Добавьте подписки и обязательные платежи, чтобы MoneyLeak заранее учитывал будущие списания.</p>
         <Link href="/recurring">Открыть регулярные платежи</Link>
+      </section>
+
+      <section className="app-panel settings-data-panel">
+        <div className="app-section-head"><div><span>Экспорт данных</span><h2>Резервная копия и CSV</h2></div></div>
+        <p className="settings-footnote">Экспорт помогает сохранить резервную копию данных. Файл скачивается только на ваше устройство.</p>
+        <div className="settings-actions data-actions export-actions">
+          <button type="button" className="settings-save" onClick={exportExpensesCsv}>Скачать расходы CSV</button>
+          <button type="button" className="settings-save" onClick={exportIncomesCsv}>Скачать доходы CSV</button>
+          <button type="button" className="settings-save" onClick={exportOperationsCsv}>Скачать операции CSV</button>
+          <button type="button" className="settings-save" onClick={exportBackupJson}>Скачать полный архив JSON</button>
+        </div>
       </section>
 
       <section className="app-panel settings-data-panel">
