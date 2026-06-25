@@ -19,13 +19,26 @@ type Operation = {
 };
 
 type Filter = "all" | "income" | "expense";
-type SortMode = "newest" | "oldest" | "highest";
+type SortMode = "newest" | "oldest" | "highest" | "lowest" | "income_first" | "expense_first";
 
 const filterLabels: Array<{ value: Filter; label: string }> = [
   { value: "all", label: "Все" },
   { value: "income", label: "Доходы" },
   { value: "expense", label: "Расходы" },
 ];
+
+const sortLabels: Array<{ value: SortMode; label: string }> = [
+  { value: "newest", label: "Сначала новые" },
+  { value: "oldest", label: "Сначала старые" },
+  { value: "highest", label: "Сначала крупные" },
+  { value: "lowest", label: "Сначала мелкие" },
+  { value: "income_first", label: "Сначала доходы" },
+  { value: "expense_first", label: "Сначала расходы" },
+];
+
+function compareNewest(a: Operation, b: Operation) {
+  return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+}
 
 export default function OperationsPage() {
   const { expenses, ready: expensesReady } = useExpenses();
@@ -63,14 +76,18 @@ export default function OperationsPage() {
       .filter((operation) => !month || operation.date.startsWith(month))
       .filter((operation) => !query || operation.description.toLocaleLowerCase("ru-RU").includes(query) || operation.categoryOrSource.toLocaleLowerCase("ru-RU").includes(query))
       .sort((a, b) => {
-        if (sort === "highest") return b.amount - a.amount;
+        if (sort === "highest") return Math.abs(b.amount) - Math.abs(a.amount) || compareNewest(a, b);
+        if (sort === "lowest") return Math.abs(a.amount) - Math.abs(b.amount) || compareNewest(a, b);
         if (sort === "oldest") return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
-        return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+        if (sort === "income_first") return (a.type === b.type ? compareNewest(a, b) : a.type === "income" ? -1 : 1);
+        if (sort === "expense_first") return (a.type === b.type ? compareNewest(a, b) : a.type === "expense" ? -1 : 1);
+        return compareNewest(a, b);
       });
   }, [filter, month, operations, search, sort]);
 
-  const incomeTotal = operations.filter((operation) => operation.type === "income" && operation.date.startsWith(month)).reduce((sum, operation) => sum + operation.amount, 0);
-  const expenseTotal = operations.filter((operation) => operation.type === "expense" && operation.date.startsWith(month)).reduce((sum, operation) => sum + operation.amount, 0);
+  const monthOperations = operations.filter((operation) => operation.date.startsWith(month));
+  const incomeTotal = monthOperations.filter((operation) => operation.type === "income").reduce((sum, operation) => sum + operation.amount, 0);
+  const expenseTotal = monthOperations.filter((operation) => operation.type === "expense").reduce((sum, operation) => sum + operation.amount, 0);
 
   if (!expensesReady || !incomesReady) return <ExpenseLoadingState />;
 
@@ -92,7 +109,7 @@ export default function OperationsPage() {
 
     <section className="transaction-filters">
       <label><span>Месяц</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label>
-      <label><span>Сортировка</span><select value={sort} onChange={(event) => setSort(event.target.value as SortMode)}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="highest">Сначала крупные</option></select></label>
+      <label><span>Сортировка</span><select value={sort} onChange={(event) => setSort(event.target.value as SortMode)}>{sortLabels.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
     </section>
 
     <div className="category-filters" aria-label="Фильтр операций">

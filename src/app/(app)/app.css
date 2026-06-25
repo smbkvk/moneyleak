@@ -223,11 +223,18 @@
 .analytics-legend b { font-size: 12px; }
 .trend-panel .app-section-head > strong { color: var(--lime); }
 .daily-chart { height: 210px; display: flex; align-items: flex-end; gap: 5px; padding-top: 30px; border-bottom: 1px solid var(--app-line); }
-.daily-chart > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
-.daily-chart > div > span { width: 100%; max-width: 18px; min-height: 5px; background: #304038; border-radius: 5px 5px 2px 2px; }
+.daily-chart > div,
+.daily-chart > button { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
+.daily-chart > button { min-width: 18px; padding: 0; border: 0; background: transparent; color: inherit; }
+.daily-chart > div > span,
+.daily-chart > button > span { width: 100%; max-width: 18px; min-height: 5px; background: #304038; border-radius: 5px 5px 2px 2px; transition: background .2s, transform .2s; }
 .daily-chart > div > span.weekend { background: linear-gradient(var(--lime), #6c9133); }
+.daily-chart > button.selected > span { background: linear-gradient(var(--cyan), var(--lime)); transform: translateY(-3px); }
 .daily-chart small { height: 12px; color: #59645e; font-size: 8px; }
 .chart-caption { display: flex; justify-content: space-between; margin-top: 8px; color: #606b65; font-size: 9px; }
+.selected-day-card { display: grid; gap: 4px; margin-top: 14px; padding: 13px; border: 1px solid rgba(184,243,75,.14); border-radius: 14px; background: rgba(184,243,75,.055); }
+.selected-day-card strong { color: #f6fff8; }
+.selected-day-card span, .selected-day-card small { color: var(--app-muted); }
 .top-category-grid { display: grid; gap: 8px; margin-top: 18px; }
 .top-category-grid article { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; padding: 12px; background: rgba(255,255,255,.025); border-radius: 12px; }
 .top-category-grid article > span { color: #526059; font: 700 11px monospace; }
@@ -283,6 +290,8 @@
 .goals-overview > div { position: relative; z-index: 2; }
 .goals-overview > div:first-child > strong { display: block; margin: 8px 0; font-size: clamp(28px, 8vw, 40px); letter-spacing: -.05em; }
 .goals-overview p { margin: 0; color: var(--app-muted); font-size: 11px; }
+.goals-overview .overview-progress { margin: 14px 0 8px; max-width: 420px; }
+.goals-overview small { color: var(--app-muted); font-size: 11px; }
 .goals-ring { flex: none; width: 88px; height: 88px; display: grid; place-items: center; text-align: center; border: 8px solid var(--lime); border-left-color: #28342d; border-radius: 50%; }
 .goals-ring strong, .goals-ring span { grid-area: 1/1; }
 .goals-ring strong { transform: translateY(-8px); font-size: 18px; }
@@ -346,7 +355,7 @@
 .challenge-saving strong { color: var(--lime); font-size: 14px; }
 .app-challenge-card > button { width: 100%; height: 43px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(184,243,75,.2); border-radius: 12px; background: rgba(184,243,75,.08); color: var(--lime); font-size: 11px; font-weight: 750; }
 .app-challenge-card > button svg { width: 14px; }
-.app-challenge-card > button svg:last-child { margin-left: auto; }
+.app-challenge-card > button svg:last-child { margin-left: 0; }
 .app-challenge-card > button:disabled { color: #68736d; border-color: var(--app-line); background: rgba(255,255,255,.025); }
 
 /* Add expense modal */
@@ -980,6 +989,7 @@
 .goal-history {
   display: grid;
   gap: 8px;
+  margin-top: 12px;
 }
 
 .goal-history article {
@@ -1003,10 +1013,23 @@
 .goal-history button {
   width: 38px;
   height: 38px;
+  display: grid;
+  place-items: center;
   border: 0;
   border-radius: 12px;
   background: rgba(255, 107, 107, 0.12);
   color: #ffb5b5;
+}
+
+.goal-history button svg,
+.budget-list button svg,
+.categories-list button svg,
+.recurring-actions button svg {
+  flex: 0 0 auto;
+}
+
+.leaks-summary-row.nested {
+  margin-top: 0;
 }
 
 .export-actions {

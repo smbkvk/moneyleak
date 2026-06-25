@@ -198,10 +198,10 @@ export default function SettingsPage() {
       {!profile && <section className="settings-notice"><span>Профиль ещё не заполнен</span><p>Сохраните настройки здесь или пройдите короткое знакомство.</p><Link href="/onboarding">Настроить профиль</Link></section>}
       <form className="app-panel settings-form" onSubmit={submit}>
         <div className="app-section-head"><div><span>{storageMode}</span><h2>Основные настройки</h2></div><span className="currency-badge">₽</span></div>
-        <p className="settings-footnote">Ожидаемый доход — это плановое значение. Реальные деньги добавляйте на странице доходов, тогда расчёты будут точнее.</p>
+        <p className="settings-footnote">Доходы лучше добавлять по факту поступления денег. Так MoneyLeak точнее считает остаток. Поле ожидаемого дохода ниже — необязательная справочная оценка для старых профилей.</p>
         <div className="settings-grid">
           <label><span>Имя</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Ваше имя" /></label>
-          <label><span>Ожидаемый доход</span><div className="input-with-currency"><input min="0" type="number" value={income} onChange={(event) => setIncome(event.target.value)} placeholder="120000" /><b>₽</b></div></label>
+          <label><span>Ожидаемый доход — необязательно</span><div className="input-with-currency"><input min="0" type="number" value={income} onChange={(event) => setIncome(event.target.value)} placeholder="Можно оставить пустым" /><b>₽</b></div></label>
           <label><span>Месячный лимит расходов</span><div className="input-with-currency"><input required min="1" type="number" value={budget} onChange={(event) => setBudget(event.target.value)} /><b>₽</b></div></label>
           <label><span>Валюта</span><select disabled><option>₽ Российский рубль</option></select></label>
           <label className="settings-goal"><span>Главная финансовая цель</span><select value={mainGoal} onChange={(event) => setMainGoal(event.target.value as MainFinancialGoal)}>{financialGoalOptions.map((goal) => <option key={goal}>{goal}</option>)}</select></label>

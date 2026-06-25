@@ -138,10 +138,10 @@ export default function OnboardingPage() {
             <span className="step-icon"><PiggyBank /></span>
             <small>Настроим лимит</small>
             <h1>Каким должен быть ваш месяц?</h1>
-            <p>Лимит расходов влияет на остаток бюджета, рекомендации и прогноз по целям. Доход можно добавить сейчас или позже.</p>
+            <p>Лимит расходов влияет на остаток бюджета, рекомендации и прогноз по целям. Реальные поступления лучше добавлять отдельными доходами.</p>
             <div className="onboarding-money-grid">
               <label><span>Месячный лимит расходов *</span><div><input inputMode="numeric" value={monthlyBudget} onChange={(event) => setMonthlyBudget(event.target.value)} /><b>₽</b></div></label>
-              <label><span>Ожидаемый доход</span><div><input inputMode="numeric" value={monthlyIncome} onChange={(event) => setMonthlyIncome(event.target.value)} placeholder="120 000" /><b>₽</b></div></label>
+              <label><span>Ожидаемый доход — необязательно</span><div><input inputMode="numeric" value={monthlyIncome} onChange={(event) => setMonthlyIncome(event.target.value)} placeholder="Можно оставить пустым" /><b>₽</b></div></label>
             </div>
             <div className="currency-note"><span>Валюта</span><strong>₽ Российский рубль</strong></div>
           </div>

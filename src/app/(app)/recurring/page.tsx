@@ -3,6 +3,7 @@
 import { CalendarClock, Check, Plus, Power, ReceiptText, Trash2, X } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 import { ExpenseLoadingState } from "../../../components/app/expense-state";
+import { confirmDestructiveAction } from "../../../lib/confirm-action";
 import { formatMoney } from "../../../lib/expense-analytics";
 import { addRecurringInterval, formatRecurringDate, monthlyEquivalent, todayInputValue } from "../../../lib/recurring-utils";
 import { useCategories } from "../../../store/categories-store";
@@ -68,7 +69,7 @@ export default function RecurringPage() {
     <section className="app-panel expenses-list-panel">
       <div className="app-section-head"><div><span>{filtered.length} платежей</span><h2>Регулярные платежи</h2></div></div>
       {!recurringPayments.length ? <div className="empty-state"><span>0 ₽</span><h3>Пока нет регулярных платежей</h3><p>Добавьте подписки и обязательные списания, чтобы MoneyLeak заранее показывал будущие траты.</p><button onClick={() => setModalOpen(true)}>Добавить регулярный платёж</button></div> :
-        filtered.length ? <div className="recurring-list">{filtered.map((payment) => <RecurringCard key={payment.id} payment={payment} onCharge={() => addCharge(payment)} onEdit={() => { setEditing(payment); setModalOpen(true); }} onDelete={() => deleteRecurringPayment(payment.id)} onToggle={() => toggleRecurringPayment(payment.id)} />)}</div> :
+        filtered.length ? <div className="recurring-list">{filtered.map((payment) => <RecurringCard key={payment.id} payment={payment} onCharge={() => addCharge(payment)} onEdit={() => { setEditing(payment); setModalOpen(true); }} onDelete={() => { if (confirmDestructiveAction({ title: "Удалить регулярный платёж?", description: `Платёж «${payment.title}» будет удалён.` })) deleteRecurringPayment(payment.id); }} onToggle={() => toggleRecurringPayment(payment.id)} />)}</div> :
         <div className="empty-state compact"><span>0</span><h3>Ничего не найдено</h3><p>Измените фильтр регулярных платежей.</p></div>}
     </section>
 
@@ -76,6 +77,8 @@ export default function RecurringPage() {
     {modalOpen && <RecurringModal payment={editing} categories={categories} onClose={() => { setModalOpen(false); setEditing(null); }} onSubmit={(payment) => {
       if (editing) updateRecurringPayment(editing.id, payment);
       else void addRecurringPayment(payment);
+      setMessage(editing ? "Регулярный платёж обновлён" : "Регулярный платёж добавлен");
+      window.setTimeout(() => setMessage(""), 2400);
       setModalOpen(false);
       setEditing(null);
     }} />}

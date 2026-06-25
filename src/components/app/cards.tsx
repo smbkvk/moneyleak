@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { challengeDaysLabel, challengeProgress } from "../../lib/challenge-utils";
+import { confirmDestructiveAction } from "../../lib/confirm-action";
 import { getCategoryMeta, formatExpenseDate, formatMoney } from "../../lib/expense-analytics";
 import { goalProgress, goalRemaining } from "../../lib/goal-utils";
 import type { DetectedLeak, Expense } from "../../types/expense";
@@ -31,7 +32,11 @@ export function StatCard({ label, value, detail, tone = "default" }: { label: st
 export function ExpenseCard({ expense, onDelete, onEdit }: { expense: Expense; onDelete?: (id: string) => void; onEdit?: (expense: Expense) => void }) {
   const meta = getCategoryMeta(expense.category);
   const title = expense.description || expense.category;
-  return <article className="app-expense-card"><span className={`app-icon ${meta.tone}`}><CategoryIcon category={expense.category} /></span><div><strong>{title}</strong><small>{expense.category} · {formatExpenseDate(expense.date)}</small></div><b>−{formatMoney(expense.amount)}</b>{onEdit && <button className="delete-expense edit" onClick={() => onEdit(expense)} aria-label={`Редактировать расход «${title}»`}>✎</button>}{onDelete && <button className="delete-expense" onClick={() => onDelete(expense.id)} aria-label={`Удалить расход «${title}»`}><Trash2 /></button>}</article>;
+  function deleteExpense() {
+    if (!onDelete) return;
+    if (confirmDestructiveAction({ title: "Удалить расход?", description: `Расход «${title}» будет удалён без возможности восстановления.` })) onDelete(expense.id);
+  }
+  return <article className="app-expense-card"><span className={`app-icon ${meta.tone}`}><CategoryIcon category={expense.category} /></span><div><strong>{title}</strong><small>{expense.category} · {formatExpenseDate(expense.date)}</small></div><b>−{formatMoney(expense.amount)}</b>{onEdit && <button className="delete-expense edit" onClick={() => onEdit(expense)} aria-label={`Редактировать расход «${title}»`}>✎</button>}{onDelete && <button className="delete-expense" onClick={deleteExpense} aria-label={`Удалить расход «${title}»`}><Trash2 /></button>}</article>;
 }
 
 export function LeakCard({ leak, featured = false }: { leak: DetectedLeak; featured?: boolean }) {

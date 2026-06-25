@@ -4,6 +4,7 @@ import { Plus, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { ExpenseLoadingState } from "../../../components/app/expense-state";
+import { confirmDestructiveAction } from "../../../lib/confirm-action";
 import { formatExpenseDate, formatMoney } from "../../../lib/expense-analytics";
 import { parseQuickIncome } from "../../../lib/quick-parse";
 import { useCategories } from "../../../store/categories-store";
@@ -79,7 +80,8 @@ export default function IncomePage() {
 }
 
 function IncomeCard({ income, onDelete }: { income: Income; onDelete: (id: string) => void }) {
-  return <article className="app-expense-card income-card"><span className="app-icon lime">+</span><div><strong>{income.description || income.source}</strong><small>{income.source} · {formatExpenseDate(income.date)}</small></div><b>+{formatMoney(income.amount)}</b><button className="delete-expense" onClick={() => onDelete(income.id)} aria-label="Удалить доход"><Trash2 /></button></article>;
+  const title = income.description || income.source;
+  return <article className="app-expense-card income-card"><span className="app-icon lime">+</span><div><strong>{title}</strong><small>{income.source} · {formatExpenseDate(income.date)}</small></div><b>+{formatMoney(income.amount)}</b><button className="delete-expense" onClick={() => { if (confirmDestructiveAction({ title: "Удалить доход?", description: `Поступление «${title}» будет удалено.` })) onDelete(income.id); }} aria-label="Удалить доход"><Trash2 /></button></article>;
 }
 
 function IncomeModal({ sources, onClose, onSubmit }: { sources: string[]; onClose: () => void; onSubmit: (income: { amount: number; source: string; description: string; date: string }) => void }) {
